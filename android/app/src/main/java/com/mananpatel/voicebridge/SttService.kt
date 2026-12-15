@@ -2,6 +2,10 @@ package com.mananpatel.voicebridge
 
 import android.util.Base64
 import com.mananpatel.voicebridge.AndroidClientHeaders.androidClient
+import com.mananpatel.voicebridge.telemetry.Failure
+import com.mananpatel.voicebridge.telemetry.FailureCategory
+import com.mananpatel.voicebridge.telemetry.Stage
+import com.mananpatel.voicebridge.telemetry.StageException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -21,9 +25,11 @@ import java.util.concurrent.TimeUnit
  * The 44-byte WAV header is stripped before sending; GCP STT receives raw
  * LINEAR16 PCM bytes encoded as base64.
  *
- * Errors (network, auth, bad audio, no speech detected) surface as
- * Result.failure with a human-readable message — the caller decides how to
- * display them.
+ * Errors (network, auth, bad audio) surface as Result.failure with a
+ * human-readable message — the caller decides how to display them. Service and
+ * audio errors are a StageException that also carries the telemetry category
+ * (spec 008); network errors stay IOExceptions. No speech detected is a
+ * success with an empty transcript.
  */
 object SttService {
 
@@ -64,7 +70,10 @@ object SttService {
             runCatching {
                 val allBytes = audioFile.readBytes()
                 if (allBytes.size <= WAV_HEADER_BYTES) {
-                    error("Recording is empty or too short to transcribe.")
+                    throw StageException(
+                        "Recording is empty or too short to transcribe.",
+                        Failure(FailureCategory.BAD_AUDIO),
+                    )
                 }
 
                 // Strip WAV header — send only raw PCM as LINEAR16
@@ -97,13 +106,11 @@ object SttService {
                     ?: error("Empty response body from GCP STT.")
 
                 if (!response.isSuccessful) {
-                    // Extract the GCP error message when available
-                    val gcpMessage = runCatching {
-                        JSONObject(responseBody)
-                            .optJSONObject("error")
-                            ?.optString("message")
-                    }.getOrNull()
-                    error("GCP STT error ${response.code}: ${gcpMessage ?: responseBody}")
+                    val gcpError = GcpError(response.code, responseBody, Stage.TRANSCRIBE)
+                    throw StageException(
+                        "GCP STT error ${response.code}: ${gcpError.message ?: responseBody}",
+                        gcpError.failure,
+                    )
                 }
 
                 val results = JSONObject(responseBody).optJSONArray("results")

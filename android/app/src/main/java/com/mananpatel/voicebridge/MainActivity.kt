@@ -13,11 +13,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.mananpatel.voicebridge.telemetry.DebugTools
 import java.io.File
 
 class MainActivity : ComponentActivity() {
@@ -25,12 +30,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         AndroidClientHeaders.init(this)
         val recordingFile = File(filesDir, "recording.wav")
+        val telemetry = (application as VoiceBridgeApp).telemetry
+        val vmFactory = viewModelFactory { initializer { MainViewModel(telemetry) } }
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     VoiceBridgeScreen(
                         recordingFile = recordingFile,
                         apiKey = BuildConfig.GCP_STT_API_KEY,
+                        vm = viewModel(factory = vmFactory),
                     )
                 }
             }
@@ -68,7 +76,15 @@ fun VoiceBridgeScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("VoiceBridge", style = MaterialTheme.typography.headlineMedium)
+        // Long-press the title: deliberate crash in debug builds (crash-reporting test,
+        // spec 008); does nothing in release builds.
+        Text(
+            "VoiceBridge",
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.pointerInput(Unit) {
+                detectTapGestures(onLongPress = { DebugTools.crashTest() })
+            },
+        )
 
         if (permissionDenied) {
             Card(

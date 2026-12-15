@@ -1,6 +1,10 @@
 package com.mananpatel.voicebridge
 
 import com.mananpatel.voicebridge.AndroidClientHeaders.androidClient
+import com.mananpatel.voicebridge.telemetry.Failure
+import com.mananpatel.voicebridge.telemetry.FailureCategory
+import com.mananpatel.voicebridge.telemetry.Stage
+import com.mananpatel.voicebridge.telemetry.StageException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -23,10 +27,11 @@ object TranslationService {
         withContext(Dispatchers.IO) {
             runCatching {
                 if (apiKey.isBlank()) {
-                    error(
+                    throw StageException(
                         "GCP_STT_API_KEY is not set in local.properties. " +
                         "The same key covers Cloud Translation -- enable 'Cloud Translation API' " +
-                        "in the same GCP project you used for STT."
+                        "in the same GCP project you used for STT.",
+                        Failure(FailureCategory.NO_KEY),
                     )
                 }
 
@@ -48,12 +53,11 @@ object TranslationService {
                     ?: error("Empty response body from Cloud Translation API.")
 
                 if (!response.isSuccessful) {
-                    val gcpMessage = runCatching {
-                        JSONObject(responseBody)
-                            .optJSONObject("error")
-                            ?.optString("message")
-                    }.getOrNull()
-                    error("Translation API error ${response.code}: ${gcpMessage ?: responseBody}")
+                    val gcpError = GcpError(response.code, responseBody, Stage.TRANSLATE)
+                    throw StageException(
+                        "Translation API error ${response.code}: ${gcpError.message ?: responseBody}",
+                        gcpError.failure,
+                    )
                 }
 
                 JSONObject(responseBody)

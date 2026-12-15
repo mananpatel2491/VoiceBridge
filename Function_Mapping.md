@@ -15,6 +15,18 @@ This document maps client/frontend components to their respective backend pipeli
 | *VoiceClient (REST)* | *Single-shot synthesize* | *POST /api/v1/tts/synthesize* — *reserved (N/A today)* | *bruno/collections/tts/synthesize.bru (reserved)* |
 | *AdminUI* | *Health check* | *GET /api/v1/health* — *reserved (N/A today)* | *bruno/collections/health/health_check.bru (reserved)* |
 
+## Telemetry calls (v0.2.0, spec 008)
+
+The app reports pipeline stages to PostHog Cloud US through `Telemetry`; the wire format is
+`specs/008-posthog-telemetry/contracts/telemetry-events.md`.
+
+| Client / Component | Action | Telemetry event | Contract |
+| :--- | :--- | :--- | :--- |
+| `MainViewModel.startRecording` | Recording could not start | `stage_failed` (`record`, `device_mic`) | telemetry-events.md |
+| `MainViewModel.transcribe` | No key, no speech, or STT error | `stage_failed` (`transcribe`, `gcp_stt_v1`) | telemetry-events.md |
+| `MainViewModel.translate` | No key or Translation error | `stage_failed` (`translate`, `gcp_translate_v2`) | telemetry-events.md |
+| PostHog SDK (uncaught exception) | App crash | `$exception` (message removed) | telemetry-events.md |
+
 ## Maintenance Rules
 1. **Add**: When creating a new endpoint, pipeline stage, or client connection.
 2. **Update**: When an endpoint signature, audio format contract, or data structure changes.

@@ -18,6 +18,13 @@ wins. Features beyond a trivial fix go through the Spec Kit chain (`/speckit-spe
 - `android/local.properties` (gitignored) holds `sdk.dir` and `GCP_STT_API_KEY`. The owner
   types the key; never print it, put it on a command line or commit it.
 
+## Telemetry
+
+- All telemetry goes through `telemetry/Telemetry.kt`; only `PostHogTelemetry.kt` imports
+  `com.posthog`. Never send audio, transcripts, translations, typed text or error messages.
+- A new event or property changes `specs/008-posthog-telemetry/contracts/telemetry-events.md`
+  and `TelemetrySchema.kt` together; `TelemetrySchemaTest` checks them.
+
 ## Releases
 
 Android track of the shared process:
@@ -27,7 +34,9 @@ https://github.com/mananpatel2491/mananutils-platform/blob/main/docs/release-pro
 - `python3 scripts/release.py rc X.Y.Z` → signed APK on a GitHub pre-release; the owner installs
   it and works through `.github/release-checklist.md`; merge; `release.py final X.Y.Z`;
   delete the rc pre-releases; `release.py cleanup X.Y.Z`.
-- Agents run `release.py` only with `--dry-run`; the owner pushes the tags.
+- Agents may run `release.py rc X.Y.Z` (owner's decision, 2026-12-15) and hand the APK over in
+  Google Drive (folder "VoiceBridge" › "02 APK Builds"). `final` and `cleanup`: owner only;
+  agents run them with `--dry-run`.
 - `scripts/release.py`, `scripts/test_release.py`, `.github/pull_request_template.md` and
   `scripts/release.pin` are vendored: don't edit them here. Change them in mananutils-platform
   and vendor again (`bash scripts/vendor-release.sh ../VoiceBridge` from that clone).

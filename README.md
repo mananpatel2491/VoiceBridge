@@ -175,6 +175,31 @@ client application are blocked" until its SHA-1 is added to the key.
 
 ---
 
+## Telemetry (v0.2.0, spec 008)
+
+With a PostHog project token in `android/local.properties`, the app reports crashes and failed
+stages to PostHog Cloud (US) so problems on the family's phones can be fixed:
+
+```
+POSTHOG_TOKEN_DEBUG=phc_...     # project "VoiceBridge debug", debug builds
+POSTHOG_TOKEN_RELEASE=phc_...   # project "VoiceBridge", release builds (CI: LOCAL_PROPERTIES secret)
+```
+
+**Sent**: which stage failed (record, transcribe, translate), a category (`network`,
+`blocked_key`, `quota`, `bad_audio`, `no_speech`, `server`, `no_key`, `other`), the HTTP status
+and Google's error code, how long it took, a random run id, the app version and phone model;
+for crashes, the code location. **Never sent**: audio, transcripts, translations, typed text,
+words, file names or error messages. An allowlist (`TelemetrySchema.kt`) removes anything else,
+and an event with Gujarati or Devanagari text is dropped. No IP-based location: both PostHog
+projects discard client IPs.
+
+**Turn it off**: leave the token empty. Forks and PR builds have no token, so they send nothing.
+
+Debug builds only: long-press the "VoiceBridge" title to crash the app on purpose and check
+that the crash reaches the "VoiceBridge debug" project.
+
+---
+
 ## Agentic Development Framework
 
 This repo uses the **Agentic Vibe Fleet** methodology — see `GEMINI.md` (constitution) and `PATTERNS.md` (pattern registry).

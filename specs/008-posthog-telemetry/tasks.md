@@ -12,20 +12,20 @@ Owner tasks (accounts, secrets) are marked **Owner** and need no code.
 
 ## Phase 1: Setup
 
-- [ ] T001 Add `implementation("com.posthog:posthog-android:3.72.5")` and `testImplementation("junit:junit:4.13.2")` to `android/app/build.gradle.kts`; add `buildConfigField("String", "POSTHOG_TOKEN", …)` per build type from `local.properties` keys `POSTHOG_TOKEN_DEBUG` (debug) and `POSTHOG_TOKEN_RELEASE` (release), empty default (research R3, FR-011)
-- [ ] T002 [P] Document `POSTHOG_TOKEN_DEBUG` / `POSTHOG_TOKEN_RELEASE` (write-only `phc_` tokens, kept out of the repo so forks send nothing) in `android/local.properties.template`
-- [ ] T003 Create `…/voicebridge/VoiceBridgeApp.kt` (`Application` subclass, holds the `Telemetry` and `EvidenceStore` instances) and register it with `android:name=".VoiceBridgeApp"` in `android/app/src/main/AndroidManifest.xml`
+- [X] T001 Add `implementation("com.posthog:posthog-android:3.72.5")` and `testImplementation("junit:junit:4.13.2")` to `android/app/build.gradle.kts`; add `buildConfigField("String", "POSTHOG_TOKEN", …)` per build type from `local.properties` keys `POSTHOG_TOKEN_DEBUG` (debug) and `POSTHOG_TOKEN_RELEASE` (release), empty default (research R3, FR-011)
+- [X] T002 [P] Document `POSTHOG_TOKEN_DEBUG` / `POSTHOG_TOKEN_RELEASE` (write-only `phc_` tokens, kept out of the repo so forks send nothing) in `android/local.properties.template`
+- [X] T003 Create `…/voicebridge/VoiceBridgeApp.kt` (`Application` subclass, holds the `Telemetry` and `EvidenceStore` instances) and register it with `android:name=".VoiceBridgeApp"` in `android/app/src/main/AndroidManifest.xml`
 - [ ] T004 **Owner**: create PostHog Cloud US projects "VoiceBridge debug" and "VoiceBridge"; in both: "Discard client IP data" on, GeoIP transformation off, session replay off; type both tokens into `android/local.properties` (quickstart prerequisites 1–3)
 
 ## Phase 2: Foundational (blocks all stories)
 
-- [ ] T005 Create `…/voicebridge/telemetry/Telemetry.kt`: interface `Telemetry { fun stageCompleted(report: StageReport); fun stageFailed(report: StageReport) }` and the data types `Stage`, `Provider`, `StageReport`, `SttQuality`, `Failure` from data-model.md
-- [ ] T006 [P] Create `…/voicebridge/telemetry/NoOpTelemetry.kt` (does nothing; used when `BuildConfig.POSTHOG_TOKEN` is empty)
-- [ ] T007 Create `…/voicebridge/telemetry/TelemetrySchema.kt`: the event and property allowlist of contracts/telemetry-events.md, and `fun sanitize(name: String, props: Map<String, Any?>): Result` that removes unlisted properties, removes `value` from every `$exception_list` entry and drops `$exception_steps`, and rejects (→ `telemetry_rejected`) any event whose string values contain U+0900–U+097F or U+0A80–U+0AFF or whose name is unlisted. Pure Kotlin, no PostHog types
-- [ ] T008 [P] Create `android/app/src/test/java/com/mananpatel/voicebridge/telemetry/TelemetrySchemaTest.kt`: unlisted property removed; `$locale $timezone $network_carrier $user_agent $raw_user_agent` removed; exception `value` removed, frames kept; a Gujarati string and a Devanagari string each reject the event; unknown event name rejected; every property in the contract survives (FR-006)
-- [ ] T009 Create `…/voicebridge/telemetry/PostHogTelemetry.kt`, the only file importing `com.posthog`: `PostHogAndroidConfig(token, host = "https://us.i.posthog.com")` with `personProfiles = PersonProfiles.NEVER`, `captureApplicationLifecycleEvents = false`, `captureScreenViews = false`, `captureDeepLinks = false`, `sessionReplay = false`, `errorTrackingConfig.autoCapture = true`, `errorTrackingConfig.inAppIncludes += "com.mananpatel.voicebridge"`, `errorTrackingConfig.exceptionSteps.enabled = false`, `addBeforeSend { TelemetrySchema.sanitize(...) }`; register super properties `build_type`, `release_tag`, `git_sha`; map `StageReport` to `stage_completed` / `stage_failed` properties per the contract (research R2, R4)
-- [ ] T010 In `…/voicebridge/VoiceBridgeApp.kt`, pick `PostHogTelemetry` when `BuildConfig.POSTHOG_TOKEN` is non-blank, else `NoOpTelemetry`; any setup exception falls back to `NoOpTelemetry` (FR-010)
-- [ ] T011 In `…/voicebridge/MainViewModel.kt`, add the `PipelineRun` id rules of data-model.md (new on Record; new on Translate without a current run; re-transcribe keeps it) and inject `Telemetry` (through a ViewModel factory from `VoiceBridgeApp`)
+- [X] T005 Create `…/voicebridge/telemetry/Telemetry.kt`: interface `Telemetry { fun stageCompleted(report: StageReport); fun stageFailed(report: StageReport) }` and the data types `Stage`, `Provider`, `StageReport`, `SttQuality`, `Failure` from data-model.md
+- [X] T006 [P] Create `…/voicebridge/telemetry/NoOpTelemetry.kt` (does nothing; used when `BuildConfig.POSTHOG_TOKEN` is empty)
+- [X] T007 Create `…/voicebridge/telemetry/TelemetrySchema.kt`: the event and property allowlist of contracts/telemetry-events.md, and `fun sanitize(name: String, props: Map<String, Any?>): Result` that removes unlisted properties, removes `value` from every `$exception_list` entry and drops `$exception_steps`, and rejects (→ `telemetry_rejected`) any event whose string values contain U+0900–U+097F or U+0A80–U+0AFF or whose name is unlisted. Pure Kotlin, no PostHog types
+- [X] T008 [P] Create `android/app/src/test/java/com/mananpatel/voicebridge/telemetry/TelemetrySchemaTest.kt`: unlisted property removed; `$locale $timezone $network_carrier $user_agent $raw_user_agent` removed; exception `value` removed, frames kept; a Gujarati string and a Devanagari string each reject the event; unknown event name rejected; every property in the contract survives (FR-006)
+- [X] T009 Create `…/voicebridge/telemetry/PostHogTelemetry.kt`, the only file importing `com.posthog`: `PostHogAndroidConfig(token, host = "https://us.i.posthog.com")` with `personProfiles = PersonProfiles.NEVER`, `captureApplicationLifecycleEvents = false`, `captureScreenViews = false`, `captureDeepLinks = false`, `sessionReplay = false`, `errorTrackingConfig.autoCapture = true`, `errorTrackingConfig.inAppIncludes += "com.mananpatel.voicebridge"`, `errorTrackingConfig.exceptionSteps.enabled = false`, `addBeforeSend { TelemetrySchema.sanitize(...) }`; register super properties `build_type`, `release_tag`, `git_sha`; map `StageReport` to `stage_completed` / `stage_failed` properties per the contract (research R2, R4)
+- [X] T010 In `…/voicebridge/VoiceBridgeApp.kt`, pick `PostHogTelemetry` when `BuildConfig.POSTHOG_TOKEN` is non-blank, else `NoOpTelemetry`; any setup exception falls back to `NoOpTelemetry` (FR-010)
+- [X] T011 In `…/voicebridge/MainViewModel.kt`, add the `PipelineRun` id rules of data-model.md (new on Record; new on Translate without a current run; re-transcribe keeps it) and inject `Telemetry` (through a ViewModel factory from `VoiceBridgeApp`)
 
 **Checkpoint**: app builds with and without tokens; `testDebugUnitTest` passes; nothing is sent yet beyond SDK crash capture.
 
@@ -33,16 +33,25 @@ Owner tasks (accounts, secrets) are marked **Owner** and need no code.
 
 **Goal**: every crash and every failed stage reaches the dashboard with stage, category, status code, version and model. **Independent test**: quickstart Q2.
 
-- [ ] T012 [P] [US1] Create `…/voicebridge/telemetry/FailureCategory.kt`: `fun categorize(e: Throwable?, httpStatus: Int?, errorStatus: String?, reasons: List<String>): Failure` with the rules of research R6; `errorReason` only if it matches `^[A-Z][A-Z0-9_]{2,63}$`
-- [ ] T013 [P] [US1] Create `android/app/src/test/java/com/mananpatel/voicebridge/telemetry/FailureCategoryTest.kt`: one case per row of research R6 (incl. 403 `API_KEY_ANDROID_APP_BLOCKED` → `blocked_key`, 429 → `quota`, `IOException` → `network`, 5xx → `server`), and a reason with spaces or lowercase dropped
-- [ ] T014 [US1] In `…/voicebridge/SttService.kt`, on failure throw a `StageException(message, failure: Failure)` built with `categorize()` from the HTTP status and the response's `error.status` / `error.details[].reason` (parsed with `JSONObject`, message text never used for the category); empty results → `no_speech`; empty recording → `bad_audio`; blank key → `no_key`. The user-facing message stays as today
-- [ ] T015 [P] [US1] Same for `…/voicebridge/TranslationService.kt`
-- [ ] T016 [US1] In `…/voicebridge/MainViewModel.kt`, on each failed stage call `telemetry.stageFailed(...)` with run id, stage, provider, `duration_ms`, and the `Failure` from `StageException` (or `categorize(e, null, null, emptyList())` for other exceptions); the error card is unchanged
-- [ ] T017 [P] [US1] Create `android/app/src/debug/java/com/mananpatel/voicebridge/telemetry/DebugTools.kt` (`fun crashTest(): Nothing = throw IllegalStateException("VoiceBridge crash test")`) and `android/app/src/release/java/com/mananpatel/voicebridge/telemetry/DebugTools.kt` (no-op)
-- [ ] T018 [US1] In `…/voicebridge/MainActivity.kt`, a long-press on the title calls `DebugTools.crashTest()` (does nothing in release)
+- [X] T012 [P] [US1] Create `…/voicebridge/telemetry/FailureCategory.kt`: `fun categorize(e: Throwable?, httpStatus: Int?, errorStatus: String?, reasons: List<String>): Failure` with the rules of research R6; `errorReason` only if it matches `^[A-Z][A-Z0-9_]{2,63}$`
+- [X] T013 [P] [US1] Create `android/app/src/test/java/com/mananpatel/voicebridge/telemetry/FailureCategoryTest.kt`: one case per row of research R6 (incl. 403 `API_KEY_ANDROID_APP_BLOCKED` → `blocked_key`, 429 → `quota`, `IOException` → `network`, 5xx → `server`), and a reason with spaces or lowercase dropped
+- [X] T014 [US1] In `…/voicebridge/SttService.kt`, on failure throw a `StageException(message, failure: Failure)` built with `categorize()` from the HTTP status and the response's `error.status` / `error.details[].reason` (parsed with `JSONObject`, message text never used for the category); empty results → `no_speech`; empty recording → `bad_audio`; blank key → `no_key`. The user-facing message stays as today
+- [X] T015 [P] [US1] Same for `…/voicebridge/TranslationService.kt`
+- [X] T016 [US1] In `…/voicebridge/MainViewModel.kt`, on each failed stage call `telemetry.stageFailed(...)` with run id, stage, provider, `duration_ms`, and the `Failure` from `StageException` (or `categorize(e, null, null, emptyList())` for other exceptions); the error card is unchanged
+- [X] T017 [P] [US1] Create `android/app/src/debug/java/com/mananpatel/voicebridge/telemetry/DebugTools.kt` (`fun crashTest(): Nothing = throw IllegalStateException("VoiceBridge crash test")`) and `android/app/src/release/java/com/mananpatel/voicebridge/telemetry/DebugTools.kt` (no-op)
+- [X] T018 [US1] In `…/voicebridge/MainActivity.kt`, a long-press on the title calls `DebugTools.crashTest()` (does nothing in release)
 - [ ] T019 [US1] Run quickstart Q2 on the 11 5G (`115g vb`): crash and airplane-mode failure both visible in "VoiceBridge debug", exception without `value`
 
 **Checkpoint**: MVP: failures and crashes are visible.
+
+**As built (2026-12-15, US1)**: T001–T018 done on `v0.2.0`; T004 (owner) and T019 (on the phone)
+open. Deviations: the categorizer is `telemetry/FailureCategories.kt` (`object
+FailureCategories`, so it doesn't clash with the `FailureCategory` enum) and takes the stage,
+because R6's `bad_audio` rule applies to STT only; the error-body parsing shared by both
+services is `GcpError.kt`; "no speech" stays a successful call (the UI still shows "(No speech
+detected)") and the ViewModel reports it as a `no_speech` failure; the `Application` holds
+only `Telemetry` until US4 adds the `EvidenceStore`. PostHog 3.72.5 also records
+push-notification events by default: both are turned off in `PostHogTelemetry`.
 
 ## Phase 4: User Story 2 — Measure each stage's latency (P2)
 

@@ -53,10 +53,21 @@ android {
         }
     }
 
+    // PostHog project tokens (write-only phc_ tokens, spec 008): one project per build type.
+    // Kept in local.properties, not in the repo, so forks and PR builds send nothing.
+    // An empty token turns telemetry off (NoOpTelemetry).
+    fun postHogToken(key: String) = "\"${localProps.getProperty(key, "")}\""
+
     buildTypes {
-        release { signingConfig = signingConfigs.findByName("release") }
+        release {
+            signingConfig = signingConfigs.findByName("release")
+            buildConfigField("String", "POSTHOG_TOKEN", postHogToken("POSTHOG_TOKEN_RELEASE"))
+        }
         // Own package id, so a debug build installs next to the release build.
-        debug { applicationIdSuffix = ".debug" }
+        debug {
+            applicationIdSuffix = ".debug"
+            buildConfigField("String", "POSTHOG_TOKEN", postHogToken("POSTHOG_TOKEN_DEBUG"))
+        }
     }
 
     buildFeatures {
@@ -88,5 +99,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // Telemetry (spec 008). Only telemetry/PostHogTelemetry.kt may import com.posthog.
+    implementation("com.posthog:posthog-android:3.72.5")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    testImplementation("junit:junit:4.13.2")
 }

@@ -10,6 +10,23 @@ Releases: `scripts/release.py` (rc → final), see PATTERNS.md §4.
 
 ## [Unreleased]
 
+## [0.2.0] - in progress
+### Added
+- **Telemetry (spec 008), part 1: crashes and failed stages.** With a PostHog project token
+  in `local.properties` (`POSTHOG_TOKEN_DEBUG` / `POSTHOG_TOKEN_RELEASE`), the app reports
+  crashes (code location, app version, phone model) and every failed recording, transcription
+  or translation with a category (`network`, `blocked_key`, `quota`, `bad_audio`, `no_speech`,
+  `server`, `no_key`, `other`), the HTTP status and Google's error code. Numbers and codes
+  only: an allowlist removes everything else, exception messages are stripped, and an event
+  with Gujarati or Devanagari text is rejected. No token, no telemetry. PostHog Cloud free
+  tier, $0/month.
+- Debug builds: long-press the "VoiceBridge" title to crash the app on purpose (crash
+  reporting test). Does nothing in release builds.
+- The first JVM unit tests (`TelemetrySchemaTest`, `FailureCategoriesTest`).
+### Changed
+- Agents may run `release.py rc` and hand the APK over through Google Drive; `final` stays
+  with the owner.
+
 ## [0.1.1] - 2026-10-21
 ### Fixed
 - `.claude/session-setup.sh` installs the Python deps into a project venv (`.venv`)

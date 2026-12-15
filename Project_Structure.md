@@ -25,22 +25,33 @@ This document provides a functional map of the codebase, enabling the Lead Agent
 | :--- | :--- |
 | `android/` | Android app project root (Kotlin + Jetpack Compose). |
 | `android/app/src/main/java/com/mananpatel/voicebridge/MainActivity.kt` | **Entry point**: Compose UI — Record / Stop / Play / Transcribe buttons + permission flow. |
-| `android/app/src/main/java/com/mananpatel/voicebridge/MainViewModel.kt` | **State machine**: recording state, transcript, error messages; launches STT coroutine. |
+| `android/app/src/main/java/com/mananpatel/voicebridge/MainViewModel.kt` | **State machine**: recording state, transcript, error messages; launches STT coroutine. Holds the pipeline run id and reports failed stages to `Telemetry`. |
+| `android/app/src/main/java/com/mananpatel/voicebridge/VoiceBridgeApp.kt` | **Application**: picks `PostHogTelemetry` when `BuildConfig.POSTHOG_TOKEN` is set, else `NoOpTelemetry` (also on any setup error). |
+| `android/app/src/main/java/com/mananpatel/voicebridge/GcpError.kt` | Reads a Google API error body: the user-facing message, and a `Failure` from the machine-readable fields only (`error.status`, `details[].reason`). |
+| `android/app/src/main/java/com/mananpatel/voicebridge/telemetry/Telemetry.kt` | **Telemetry interface** + types (`Stage`, `Provider`, `StageReport`, `Failure`, `SttQuality`, `StageException`); `StageReport.toProperties()` names the event properties. |
+| `android/app/src/main/java/com/mananpatel/voicebridge/telemetry/TelemetrySchema.kt` | **Allowlist** of `specs/008-posthog-telemetry/contracts/telemetry-events.md`: drops unknown events/properties, strips exception messages, rejects Gujarati/Devanagari text. Pure Kotlin. |
+| `android/app/src/main/java/com/mananpatel/voicebridge/telemetry/FailureCategories.kt` | Failure categories (research R6) from exception type, HTTP status and Google's `error.status` / `details[].reason`. |
+| `android/app/src/main/java/com/mananpatel/voicebridge/telemetry/PostHogTelemetry.kt` | The only file importing `com.posthog`: SDK config (US host, no person profiles, no replay/lifecycle/screen/push events, crash capture on) and `beforeSend` = `TelemetrySchema.sanitize`. |
+| `android/app/src/main/java/com/mananpatel/voicebridge/telemetry/NoOpTelemetry.kt` | Telemetry off (no token, or setup failed). |
+| `android/app/src/debug/java/com/mananpatel/voicebridge/telemetry/DebugTools.kt` | Debug builds: `crashTest()` throws (long-press the title) to test crash reporting. |
+| `android/app/src/release/java/com/mananpatel/voicebridge/telemetry/DebugTools.kt` | Release builds: `crashTest()` does nothing. |
+| `android/app/src/test/java/com/mananpatel/voicebridge/telemetry/TelemetrySchemaTest.kt` | JVM tests: allowlist, exception message strip, script-character rejection, contract coverage (FR-005, FR-006). |
+| `android/app/src/test/java/com/mananpatel/voicebridge/telemetry/FailureCategoriesTest.kt` | JVM tests: one case per failure-category rule (research R6). |
 | `android/app/src/main/java/com/mananpatel/voicebridge/AudioRecorder.kt` | **AudioRecord wrapper**: captures PCM at 16 kHz/16-bit/mono, writes WAV file with header. |
 | `android/app/src/main/java/com/mananpatel/voicebridge/AudioPlayer.kt` | **MediaPlayer wrapper**: plays back the recorded WAV file. |
 | `android/app/src/main/java/com/mananpatel/voicebridge/SttService.kt` | **STT client**: strips WAV header, base64-encodes PCM, POSTs to GCP STT v1 (`gu-IN`). |
 | `android/app/src/main/java/com/mananpatel/voicebridge/TranslationService.kt` | **Translation client**: POSTs text to GCP Cloud Translation v2 (`gu` -> `en`); same API key as STT. |
 | `android/app/src/main/java/com/mananpatel/voicebridge/AndroidClientHeaders.kt` | Adds `X-Android-Package` / `X-Android-Cert` to Google API requests, so the key's Android-app restriction accepts them. |
-| `android/app/src/main/AndroidManifest.xml` | Declares `RECORD_AUDIO` + `INTERNET` permissions; launcher activity. |
+| `android/app/src/main/AndroidManifest.xml` | Declares `RECORD_AUDIO` + `INTERNET` permissions; `VoiceBridgeApp` application class; launcher activity. |
 | `android/app/src/main/res/values/strings.xml` | App string resources. |
 | `android/app/src/main/res/values/themes.xml` | Minimal Material Light NoActionBar theme for Compose. |
-| `android/app/build.gradle.kts` | App-level build config: `GCP_STT_API_KEY` from `local.properties` (empty default), version from `RELEASE_TAG`, CI-only release signing, `.debug` suffix, lint as a gate. |
+| `android/app/build.gradle.kts` | App-level build config: `GCP_STT_API_KEY` and per-build-type `POSTHOG_TOKEN` from `local.properties` (empty defaults), version from `RELEASE_TAG`, CI-only release signing, `.debug` suffix, lint as a gate. |
 | `android/app/proguard-rules.pro` | Release ProGuard rules (debug builds skip ProGuard). |
 | `android/build.gradle.kts` | Root build file; declares AGP 9.1.1 + Kotlin 2.0.21 plugin versions. |
 | `android/settings.gradle.kts` | Declares project name and `:app` module. |
 | `android/gradle.properties` | JVM heap, AndroidX flag, Kotlin code style. |
 | `android/gradle/wrapper/gradle-wrapper.properties` | Pins Gradle 9.3.1 distribution URL. |
-| `android/local.properties.template` | Documents required `local.properties` keys (`sdk.dir`, `GCP_STT_API_KEY`); gitignored original. |
+| `android/local.properties.template` | Documents `local.properties` keys (`sdk.dir`, `GCP_STT_API_KEY`, `POSTHOG_TOKEN_DEBUG`, `POSTHOG_TOKEN_RELEASE`); gitignored original. |
 | `android/.gitignore` | Excludes `local.properties`, build outputs, IDE files. |
 | `.github/workflows/android-ci.yml` | **CI gate**: unit tests, lint, debug build and the release-kit pin check on PRs, `main` and `v*` branches. No secrets. |
 | `.github/workflows/android-release.yml` | **Release**: on `v*` tags, signed release APK + emulator smoke test → GitHub pre-release (rc) or promotion of the rc's APK (final). |
@@ -63,6 +74,7 @@ This document provides a functional map of the codebase, enabling the Lead Agent
 | LLM | Language model reasoning & response generation | `LLMProvider` | TBD |
 | TTS | Text-to-Speech synthesis | `TTSProvider` | TBD |
 | Audio Output | Speaker output / audio stream egress | `AudioOutput` | `AudioPlayer.kt` (MediaPlayer) |
+| Telemetry (cross-cutting) | Crash, failure and (from US2) latency reports, numbers and codes only | `Telemetry` | `PostHogTelemetry.kt` (PostHog Cloud US), `NoOpTelemetry.kt` |
 
 ## Changelog
 
@@ -83,3 +95,5 @@ This document provides a functional map of the codebase, enabling the Lead Agent
 | 2026-10-21 | ADD | `.github/workflows/android-ci.yml`, `.github/workflows/android-release.yml`, `.github/release-checklist.md`, `.github/pull_request_template.md`, `scripts/release.py`, `scripts/test_release.py`, `scripts/release.pin`, `android/app/src/main/java/com/mananpatel/voicebridge/AndroidClientHeaders.kt`, `CLAUDE.md`, `specs/007-android-release-track/` | **v0.1.0 — Android release track.** Adopted the mananutils-platform Android release process (kit at 42e80af): CI on PRs, signed pre-release APKs on rc tags, promotion on final. Version from the tag, `.debug` build, lint as a gate, API key restriction headers, STT phrase hints. |
 | 2026-10-21 | REMOVE | `android/scripts/smoke-test.ps1`, `android/scripts/install-hooks.ps1`, `android/scripts/hooks/post-commit` | **v0.1.0 — retired the Windows PowerShell gate** (smoke test + auto-merge + push on CHANGELOG commits), replaced by the CI and release workflows above. |
 | 2026-10-21 | UPDATE | `.claude/session-setup.sh`, `.claude/skills/voicebridge-diagnostics-and-tooling/scripts/grab_diag.ps1`, `README.md`, `scripts/README.md`, `CLAUDE.md`, `CHANGELOG.md`, `specs/007-android-release-track/` | **v0.1.1 — housekeeping.** Session setup uses a project `.venv` (no system pip on Debian 12+); `grab_diag.ps1` defaults to the `.debug` package; docs run scripts with `.venv/bin/python`; spec 007 closed. No app code changes. |
+| 2026-12-15 | ADD | `android/app/src/main/java/com/mananpatel/voicebridge/VoiceBridgeApp.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/GcpError.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/telemetry/Telemetry.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/telemetry/TelemetrySchema.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/telemetry/FailureCategories.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/telemetry/PostHogTelemetry.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/telemetry/NoOpTelemetry.kt`, `android/app/src/debug/java/com/mananpatel/voicebridge/telemetry/DebugTools.kt`, `android/app/src/release/java/com/mananpatel/voicebridge/telemetry/DebugTools.kt`, `android/app/src/test/java/com/mananpatel/voicebridge/telemetry/TelemetrySchemaTest.kt`, `android/app/src/test/java/com/mananpatel/voicebridge/telemetry/FailureCategoriesTest.kt` | **v0.2.0 (spec 008, US1) — telemetry: crashes and failed stages.** PostHog behind the `Telemetry` interface; allowlist `beforeSend`; failure categories; debug crash test. First JVM unit tests in the repo. |
+| 2026-12-15 | UPDATE | `android/app/build.gradle.kts`, `android/app/src/main/AndroidManifest.xml`, `android/local.properties.template`, `android/app/src/main/java/com/mananpatel/voicebridge/MainActivity.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/MainViewModel.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/SttService.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/TranslationService.kt`, `PATTERNS.md`, `README.md`, `CLAUDE.md`, `Function_Mapping.md`, `CHANGELOG.md`, `specs/008-posthog-telemetry/tasks.md` | **v0.2.0 (spec 008, US1)**: PostHog dependency + per-build-type token, JUnit; services throw `StageException` with a category; ViewModel run id + `stageFailed`; title long-press crash test (debug). Agents may now run `release.py rc`. |
