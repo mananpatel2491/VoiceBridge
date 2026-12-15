@@ -36,6 +36,10 @@ class PostHogTelemetry private constructor() : Telemetry {
                 capturePushNotificationSubscriptions = false
                 capturePushNotificationOpened = false
                 sessionReplay = false
+                // The logcat reader only feeds replay, which is off; don't start it at all.
+                sessionReplayConfig.captureLogcat = false
+                // Note: the project's "Exception autocapture" setting (Error tracking) acts as a
+                // remote kill switch for crash capture: it must stay on in both projects.
                 errorTrackingConfig.autoCapture = true
                 errorTrackingConfig.inAppIncludes += "com.mananpatel.voicebridge"
                 errorTrackingConfig.exceptionSteps.enabled = false

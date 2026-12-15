@@ -79,14 +79,15 @@ object TelemetrySchema {
         return Result.Reject(reason, kept)
     }
 
-    /** Each `$exception_list` entry loses `value` (the exception message); frames stay. */
+    /**
+     * Each `$exception_list` entry loses `value` (the exception message); frames stay.
+     * Anything that isn't a list of maps is replaced by an empty list: fail closed.
+     */
     private fun stripExceptionValues(list: Any): Any =
         if (list is List<*>) {
-            list.map { entry ->
-                if (entry is Map<*, *>) entry.filterKeys { it != "value" } else entry
-            }
+            list.filterIsInstance<Map<*, *>>().map { entry -> entry.filterKeys { it != "value" } }
         } else {
-            list
+            emptyList<Any>()
         }
 
     /** True if any string inside [value] has a Devanagari or Gujarati character. */

@@ -15,7 +15,7 @@ Owner tasks (accounts, secrets) are marked **Owner** and need no code.
 - [X] T001 Add `implementation("com.posthog:posthog-android:3.72.5")` and `testImplementation("junit:junit:4.13.2")` to `android/app/build.gradle.kts`; add `buildConfigField("String", "POSTHOG_TOKEN", …)` per build type from `local.properties` keys `POSTHOG_TOKEN_DEBUG` (debug) and `POSTHOG_TOKEN_RELEASE` (release), empty default (research R3, FR-011)
 - [X] T002 [P] Document `POSTHOG_TOKEN_DEBUG` / `POSTHOG_TOKEN_RELEASE` (write-only `phc_` tokens, kept out of the repo so forks send nothing) in `android/local.properties.template`
 - [X] T003 Create `…/voicebridge/VoiceBridgeApp.kt` (`Application` subclass, holds the `Telemetry` and `EvidenceStore` instances) and register it with `android:name=".VoiceBridgeApp"` in `android/app/src/main/AndroidManifest.xml`
-- [ ] T004 **Owner**: create PostHog Cloud US projects "VoiceBridge debug" and "VoiceBridge"; in both: "Discard client IP data" on, GeoIP transformation off, session replay off; type both tokens into `android/local.properties` (quickstart prerequisites 1–3)
+- [ ] T004 **Owner**: create PostHog Cloud US projects "VoiceBridge debug" and "VoiceBridge"; in both: Error tracking "Exception autocapture" on (it remotely switches crash capture off when off), "Discard client IP data" on, GeoIP transformation off, session replay off; type both tokens into `android/local.properties` (quickstart prerequisites 1–3)
 
 ## Phase 2: Foundational (blocks all stories)
 
@@ -33,8 +33,8 @@ Owner tasks (accounts, secrets) are marked **Owner** and need no code.
 
 **Goal**: every crash and every failed stage reaches the dashboard with stage, category, status code, version and model. **Independent test**: quickstart Q2.
 
-- [X] T012 [P] [US1] Create `…/voicebridge/telemetry/FailureCategory.kt`: `fun categorize(e: Throwable?, httpStatus: Int?, errorStatus: String?, reasons: List<String>): Failure` with the rules of research R6; `errorReason` only if it matches `^[A-Z][A-Z0-9_]{2,63}$`
-- [X] T013 [P] [US1] Create `android/app/src/test/java/com/mananpatel/voicebridge/telemetry/FailureCategoryTest.kt`: one case per row of research R6 (incl. 403 `API_KEY_ANDROID_APP_BLOCKED` → `blocked_key`, 429 → `quota`, `IOException` → `network`, 5xx → `server`), and a reason with spaces or lowercase dropped
+- [X] T012 [P] [US1] Create `…/voicebridge/telemetry/FailureCategories.kt` (as built; planned as `FailureCategory.kt`): `fun categorize(e: Throwable?, httpStatus: Int?, errorStatus: String?, reasons: List<String>): Failure` with the rules of research R6; `errorReason` only if it matches `^[A-Z][A-Z0-9_]{2,63}$`
+- [X] T013 [P] [US1] Create `android/app/src/test/java/com/mananpatel/voicebridge/telemetry/FailureCategoriesTest.kt`: one case per row of research R6 (incl. 403 `API_KEY_ANDROID_APP_BLOCKED` → `blocked_key`, 429 → `quota`, `IOException` → `network`, 5xx → `server`), and a reason with spaces or lowercase dropped
 - [X] T014 [US1] In `…/voicebridge/SttService.kt`, on failure throw a `StageException(message, failure: Failure)` built with `categorize()` from the HTTP status and the response's `error.status` / `error.details[].reason` (parsed with `JSONObject`, message text never used for the category); empty results → `no_speech`; empty recording → `bad_audio`; blank key → `no_key`. The user-facing message stays as today
 - [X] T015 [P] [US1] Same for `…/voicebridge/TranslationService.kt`
 - [X] T016 [US1] In `…/voicebridge/MainViewModel.kt`, on each failed stage call `telemetry.stageFailed(...)` with run id, stage, provider, `duration_ms`, and the `Failure` from `StageException` (or `categorize(e, null, null, emptyList())` for other exceptions); the error card is unchanged

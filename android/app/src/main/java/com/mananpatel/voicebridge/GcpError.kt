@@ -14,7 +14,8 @@ internal class GcpError(httpStatus: Int, body: String, stage: Stage) {
 
     private val error: JSONObject? = runCatching { JSONObject(body).optJSONObject("error") }.getOrNull()
 
-    val message: String? = error?.optString("message")?.takeIf { it.isNotEmpty() }
+    /** As before v0.2.0: the error's message ("" when it has none), or null when there is no error object. */
+    val message: String? = error?.optString("message")
 
     val failure: Failure = run {
         val status = error?.optString("status")?.takeIf { it.isNotEmpty() }

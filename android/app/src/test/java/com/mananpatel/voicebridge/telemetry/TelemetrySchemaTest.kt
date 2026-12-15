@@ -91,6 +91,17 @@ class TelemetrySchemaTest {
     }
 
     @Test
+    fun exceptionListThatIsNotAListIsEmptied() {
+        val props = keep(
+            TelemetrySchema.sanitize(
+                "\$exception",
+                mapOf("\$exception_list" to arrayOf(mapOf("type" to "X", "value" to "secret"))),
+            )
+        )
+        assertEquals(emptyList<Any>(), props["\$exception_list"])
+    }
+
+    @Test
     fun gujaratiStringRejectsTheEvent() {
         val result = TelemetrySchema.sanitize("stage_failed", context + mapOf("stage" to "કેમ છો"))
         assertRejected(result, "stage_failed", "script_characters")
