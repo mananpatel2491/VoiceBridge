@@ -20,10 +20,17 @@ Releases: `scripts/release.py` (rc → final), see PATTERNS.md §4.
   only: an allowlist removes everything else, exception messages are stripped, and an event
   with Gujarati or Devanagari text is rejected. No token, no telemetry. PostHog Cloud free
   tier, $0/month.
+- **Telemetry part 2: stage latency.** Every completed recording, transcription and
+  translation reports how long it took (`duration_ms`; record: Stop until the WAV is ready,
+  transcribe/translate: tap until the result shows), with the audio length, the bytes sent to
+  speech recognition, the characters sent for translation, and whether the translated text
+  came from the transcript or was typed.
 - Debug builds: long-press the "VoiceBridge" title to crash the app on purpose (crash
   reporting test). Does nothing in release builds.
 - The first JVM unit tests (`TelemetrySchemaTest`, `FailureCategoriesTest`).
 ### Changed
+- `AudioRecorder.stop()` returns a `Deferred` that completes when the WAV header is
+  written, without cancelling the recording coroutine.
 - Agents may run `release.py rc` and hand the APK over through Google Drive; `final` stays
   with the owner.
 

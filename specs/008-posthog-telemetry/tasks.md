@@ -57,9 +57,15 @@ push-notification events by default: both are turned off in `PostHogTelemetry`.
 
 **Goal**: `stage_completed` with `duration_ms` and size numbers for every stage. **Independent test**: quickstart Q3 and Q5.
 
-- [ ] T020 [US2] In `…/voicebridge/AudioRecorder.kt`, make the "recording is ready" moment observable (e.g. `stop()` returns a `Deferred`/callback completed after the WAV header is written) without cancelling the recording coroutine (PATTERNS audio rule); report audio length from the data-chunk size
-- [ ] T021 [US2] In `…/voicebridge/MainViewModel.kt`, time each stage with `SystemClock.elapsedRealtime()` (record: Stop → ready; transcribe/translate: tap → result) and call `telemetry.stageCompleted(...)` with `audio_ms`, `bytes_sent`, `chars_sent`, `provider`, and `input_source` for translate (FR-003)
+- [X] T020 [US2] In `…/voicebridge/AudioRecorder.kt`, make the "recording is ready" moment observable (e.g. `stop()` returns a `Deferred`/callback completed after the WAV header is written) without cancelling the recording coroutine (PATTERNS audio rule); report audio length from the data-chunk size
+- [X] T021 [US2] In `…/voicebridge/MainViewModel.kt`, time each stage with `SystemClock.elapsedRealtime()` (record: Stop → ready; transcribe/translate: tap → result) and call `telemetry.stageCompleted(...)` with `audio_ms`, `bytes_sent`, `chars_sent`, `provider`, and `input_source` for translate (FR-003)
 - [ ] T022 [US2] Run quickstart Q3 (10 runs, median/p95 per stage) and Q5 (token vs no token, < 50 ms; service blocked → app unchanged)
+
+**As built (2026-12-15, US2)**: T020–T021 done. `AudioRecorder.stop()` returns a
+`Deferred<Long>` (PCM data bytes); `audio_ms` = bytes / 32. `bytes_sent` is the WAV file size
+minus the 44-byte header, read just before the call. `input_source` is `transcript` when the
+field was filled by speech recognition in this run (later edits not tracked), else `typed`.
+"No speech" sends `stage_failed`/`no_speech`, not `stage_completed`. T022 (on the phone) open.
 
 ## Phase 5: User Story 3 — Tell recognition errors from translation errors (P3)
 

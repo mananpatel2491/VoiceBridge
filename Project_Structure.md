@@ -74,7 +74,21 @@ This document provides a functional map of the codebase, enabling the Lead Agent
 | LLM | Language model reasoning & response generation | `LLMProvider` | TBD |
 | TTS | Text-to-Speech synthesis | `TTSProvider` | TBD |
 | Audio Output | Speaker output / audio stream egress | `AudioOutput` | `AudioPlayer.kt` (MediaPlayer) |
-| Telemetry (cross-cutting) | Crash, failure and (from US2) latency reports, numbers and codes only | `Telemetry` | `PostHogTelemetry.kt` (PostHog Cloud US), `NoOpTelemetry.kt` |
+| Telemetry (cross-cutting) | Crash, failure and latency reports, numbers and codes only | `Telemetry` | `PostHogTelemetry.kt` (PostHog Cloud US), `NoOpTelemetry.kt` |
+
+## Latency Budget
+
+Measured, not estimated: every completed stage sends `stage_completed` with `duration_ms`
+(spec 008, v0.2.0). Record: Stop → WAV ready; transcribe and translate: tap → result shown.
+P50/P95 per stage and version: the "Stage latency" dashboard in the PostHog projects
+(`specs/008-posthog-telemetry/contracts/dashboards.md`). Add a stage's numbers here once it
+has 20+ runs on the test phone.
+
+| Stage | P50 | P95 | Source |
+| :--- | :--- | :--- | :--- |
+| Record (Stop → ready) | TBD | TBD | dashboard, first v0.2.0 rc |
+| Transcribe (GCP STT v1) | TBD | TBD | dashboard, first v0.2.0 rc |
+| Translate (GCP Translation v2) | TBD | TBD | dashboard, first v0.2.0 rc |
 
 ## Changelog
 
@@ -97,3 +111,4 @@ This document provides a functional map of the codebase, enabling the Lead Agent
 | 2026-10-21 | UPDATE | `.claude/session-setup.sh`, `.claude/skills/voicebridge-diagnostics-and-tooling/scripts/grab_diag.ps1`, `README.md`, `scripts/README.md`, `CLAUDE.md`, `CHANGELOG.md`, `specs/007-android-release-track/` | **v0.1.1 — housekeeping.** Session setup uses a project `.venv` (no system pip on Debian 12+); `grab_diag.ps1` defaults to the `.debug` package; docs run scripts with `.venv/bin/python`; spec 007 closed. No app code changes. |
 | 2026-12-15 | ADD | `android/app/src/main/java/com/mananpatel/voicebridge/VoiceBridgeApp.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/GcpError.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/telemetry/Telemetry.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/telemetry/TelemetrySchema.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/telemetry/FailureCategories.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/telemetry/PostHogTelemetry.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/telemetry/NoOpTelemetry.kt`, `android/app/src/debug/java/com/mananpatel/voicebridge/telemetry/DebugTools.kt`, `android/app/src/release/java/com/mananpatel/voicebridge/telemetry/DebugTools.kt`, `android/app/src/test/java/com/mananpatel/voicebridge/telemetry/TelemetrySchemaTest.kt`, `android/app/src/test/java/com/mananpatel/voicebridge/telemetry/FailureCategoriesTest.kt` | **v0.2.0 (spec 008, US1) — telemetry: crashes and failed stages.** PostHog behind the `Telemetry` interface; allowlist `beforeSend`; failure categories; debug crash test. First JVM unit tests in the repo. |
 | 2026-12-15 | UPDATE | `android/app/build.gradle.kts`, `android/app/src/main/AndroidManifest.xml`, `android/local.properties.template`, `android/app/src/main/java/com/mananpatel/voicebridge/MainActivity.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/MainViewModel.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/SttService.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/TranslationService.kt`, `PATTERNS.md`, `README.md`, `CLAUDE.md`, `Function_Mapping.md`, `CHANGELOG.md`, `specs/008-posthog-telemetry/tasks.md` | **v0.2.0 (spec 008, US1)**: PostHog dependency + per-build-type token, JUnit; services throw `StageException` with a category; ViewModel run id + `stageFailed`; title long-press crash test (debug). Agents may now run `release.py rc`. |
+| 2026-12-15 | UPDATE | `android/app/src/main/java/com/mananpatel/voicebridge/AudioRecorder.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/MainViewModel.kt`, `Project_Structure.md`, `PATTERNS.md`, `Function_Mapping.md`, `CHANGELOG.md`, `specs/008-posthog-telemetry/tasks.md` | **v0.2.0 (spec 008, US2) — stage latency.** `AudioRecorder.stop()` returns a `Deferred` completed when the WAV header is written (no cancel); the ViewModel sends `stage_completed` with `duration_ms`, `audio_ms`, `bytes_sent`, `chars_sent`, `input_source`. Latency Budget section added. |

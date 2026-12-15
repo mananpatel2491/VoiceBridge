@@ -25,6 +25,9 @@ The app reports pipeline stages to PostHog Cloud US through `Telemetry`; the wir
 | `MainViewModel.startRecording` | Recording could not start | `stage_failed` (`record`, `device_mic`) | telemetry-events.md |
 | `MainViewModel.transcribe` | No key, no speech, or STT error | `stage_failed` (`transcribe`, `gcp_stt_v1`) | telemetry-events.md |
 | `MainViewModel.translate` | No key or Translation error | `stage_failed` (`translate`, `gcp_translate_v2`) | telemetry-events.md |
+| `MainViewModel.stopRecording` | WAV header written | `stage_completed` (`record`: `duration_ms`, `audio_ms`) | telemetry-events.md |
+| `MainViewModel.transcribe` | Transcript shown | `stage_completed` (`transcribe`: `duration_ms`, `audio_ms`, `bytes_sent`) | telemetry-events.md |
+| `MainViewModel.translate` | Translation shown | `stage_completed` (`translate`: `duration_ms`, `chars_sent`, `input_source`) | telemetry-events.md |
 | PostHog SDK (uncaught exception) | App crash | `$exception` (message removed) | telemetry-events.md |
 
 ## Maintenance Rules

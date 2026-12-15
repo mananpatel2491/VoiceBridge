@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.mananpatel.voicebridge.telemetry.Failure
 import com.mananpatel.voicebridge.telemetry.FailureCategories
 import com.mananpatel.voicebridge.telemetry.FailureCategory
+import com.mananpatel.voicebridge.telemetry.InputSource
 import com.mananpatel.voicebridge.telemetry.NoOpTelemetry
 import com.mananpatel.voicebridge.telemetry.Provider
 import com.mananpatel.voicebridge.telemetry.Stage
@@ -52,8 +53,33 @@ class MainViewModel(
 
     private fun currentRun(): String = runId ?: newRun()
 
+    // Whether the transcript field was filled by speech recognition in this run
+    // (translate's input_source; later edits are not tracked).
+    private var transcriptFromStt = false
+
+    private fun reportCompleted(
+        run: String,
+        stage: Stage,
+        provider: Provider,
+        startedAt: Long,
+        audioMs: Long? = null,
+        bytesSent: Long? = null,
+        charsSent: Long? = null,
+        inputSource: InputSource? = null,
+    ) {
+        telemetry.stageCompleted(
+            StageReport(
+                run, stage, provider,
+                durationMs = clock() - startedAt,
+                audioMs = audioMs, bytesSent = bytesSent, charsSent = charsSent,
+                inputSource = inputSource,
+            )
+        )
+    }
+
     /** Reports a failed stage. The error card is unchanged; only the category is sent. */
     private fun reportFailure(
+        run: String,
         stage: Stage,
         provider: Provider,
         startedAt: Long,
@@ -64,13 +90,14 @@ class MainViewModel(
             ?: (e as? StageException)?.failure
             ?: FailureCategories.categorize(e, null, null, emptyList(), stage)
         telemetry.stageFailed(
-            StageReport(currentRun(), stage, provider, durationMs = clock() - startedAt, failure = f)
+            StageReport(run, stage, provider, durationMs = clock() - startedAt, failure = f)
         )
     }
 
     fun startRecording(outputFile: File) {
         val startedAt = clock()
-        newRun()
+        val run = newRun()
+        transcriptFromStt = false
         try {
             recorder.start(outputFile)
             _uiState.update {
@@ -83,13 +110,29 @@ class MainViewModel(
                 )
             }
         } catch (e: Exception) {
-            reportFailure(Stage.RECORD, Provider.DEVICE_MIC, startedAt, e)
+            reportFailure(run, Stage.RECORD, Provider.DEVICE_MIC, startedAt, e)
             _uiState.update { it.copy(errorMessage = e.message ?: "Failed to start recording.") }
         }
     }
 
     fun stopRecording() {
-        recorder.stop()
+        val stoppedAt = clock()
+        val run = currentRun()
+        val ready = recorder.stop()
+        // Record stage: Stop -> WAV header written. Audio length from the data size.
+        if (ready != null) {
+            viewModelScope.launch {
+                runCatching { ready.await() }.fold(
+                    onSuccess = { pcmBytes ->
+                        reportCompleted(
+                            run, Stage.RECORD, Provider.DEVICE_MIC, stoppedAt,
+                            audioMs = pcmBytes / AudioRecorder.BYTES_PER_MS,
+                        )
+                    },
+                    onFailure = { e -> reportFailure(run, Stage.RECORD, Provider.DEVICE_MIC, stoppedAt, e) },
+                )
+            }
+        }
         _uiState.update {
             it.copy(
                 recordingState = RecordingState.STOPPED,
@@ -114,9 +157,10 @@ class MainViewModel(
 
     fun transcribe(file: File, apiKey: String) {
         val startedAt = clock()
+        val run = currentRun()
         if (apiKey.isBlank()) {
             reportFailure(
-                Stage.TRANSCRIBE, Provider.GCP_STT_V1, startedAt, null, Failure(FailureCategory.NO_KEY)
+                run, Stage.TRANSCRIBE, Provider.GCP_STT_V1, startedAt, null, Failure(FailureCategory.NO_KEY)
             )
             _uiState.update {
                 it.copy(errorMessage = "GCP_STT_API_KEY is not set. See local.properties.template.")
@@ -132,13 +176,23 @@ class MainViewModel(
                 statusMessage = "Sending to GCP Speech-to-Text...",
             )
         }
+        transcriptFromStt = false
+        // What SttService uploads: the PCM after the 44-byte WAV header.
+        val pcmBytes = (file.length() - 44).coerceAtLeast(0)
         viewModelScope.launch {
             SttService.transcribe(file, apiKey).fold(
                 onSuccess = { text ->
                     if (text.isBlank()) {
                         reportFailure(
-                            Stage.TRANSCRIBE, Provider.GCP_STT_V1, startedAt, null,
+                            run, Stage.TRANSCRIBE, Provider.GCP_STT_V1, startedAt, null,
                             Failure(FailureCategory.NO_SPEECH),
+                        )
+                    } else {
+                        transcriptFromStt = true
+                        reportCompleted(
+                            run, Stage.TRANSCRIBE, Provider.GCP_STT_V1, startedAt,
+                            audioMs = pcmBytes / AudioRecorder.BYTES_PER_MS,
+                            bytesSent = pcmBytes,
                         )
                     }
                     _uiState.update {
@@ -150,7 +204,7 @@ class MainViewModel(
                     }
                 },
                 onFailure = { e ->
-                    reportFailure(Stage.TRANSCRIBE, Provider.GCP_STT_V1, startedAt, e)
+                    reportFailure(run, Stage.TRANSCRIBE, Provider.GCP_STT_V1, startedAt, e)
                     _uiState.update {
                         it.copy(
                             isTranscribing = false,
@@ -173,7 +227,7 @@ class MainViewModel(
         val text = _uiState.value.transcript.trim()
         if (text.isEmpty()) return
         val startedAt = clock()
-        currentRun()
+        val run = currentRun()
         _uiState.update {
             it.copy(
                 isTranslating = true,
@@ -185,6 +239,11 @@ class MainViewModel(
         viewModelScope.launch {
             TranslationService.translate(text, apiKey).fold(
                 onSuccess = { translated ->
+                    reportCompleted(
+                        run, Stage.TRANSLATE, Provider.GCP_TRANSLATE_V2, startedAt,
+                        charsSent = text.length.toLong(),
+                        inputSource = if (transcriptFromStt) InputSource.TRANSCRIPT else InputSource.TYPED,
+                    )
                     _uiState.update {
                         it.copy(
                             isTranslating = false,
@@ -194,7 +253,7 @@ class MainViewModel(
                     }
                 },
                 onFailure = { e ->
-                    reportFailure(Stage.TRANSLATE, Provider.GCP_TRANSLATE_V2, startedAt, e)
+                    reportFailure(run, Stage.TRANSLATE, Provider.GCP_TRANSLATE_V2, startedAt, e)
                     _uiState.update {
                         it.copy(
                             isTranslating = false,
