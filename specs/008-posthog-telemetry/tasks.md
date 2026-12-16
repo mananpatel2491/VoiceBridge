@@ -15,7 +15,7 @@ Owner tasks (accounts, secrets) are marked **Owner** and need no code.
 - [X] T001 Add `implementation("com.posthog:posthog-android:3.72.5")` and `testImplementation("junit:junit:4.13.2")` to `android/app/build.gradle.kts`; add `buildConfigField("String", "POSTHOG_TOKEN", …)` per build type from `local.properties` keys `POSTHOG_TOKEN_DEBUG` (debug) and `POSTHOG_TOKEN_RELEASE` (release), empty default (research R3, FR-011)
 - [X] T002 [P] Document `POSTHOG_TOKEN_DEBUG` / `POSTHOG_TOKEN_RELEASE` (write-only `phc_` tokens, kept out of the repo so forks send nothing) in `android/local.properties.template`
 - [X] T003 Create `…/voicebridge/VoiceBridgeApp.kt` (`Application` subclass, holds the `Telemetry` and `EvidenceStore` instances) and register it with `android:name=".VoiceBridgeApp"` in `android/app/src/main/AndroidManifest.xml`
-- [ ] T004 **Owner**: create PostHog Cloud US projects "VoiceBridge debug" and "VoiceBridge"; in both: Error tracking "Exception autocapture" on (it remotely switches crash capture off when off), "Discard client IP data" on, GeoIP transformation off, session replay off; type both tokens into `android/local.properties` (quickstart prerequisites 1–3)
+- [X] T004 **Owner** (done 2026-12-16 with Claude in Chrome; free plan = one project "VoiceBridge debug" for both build types, same token in both keys; release CI reads repository variable `POSTHOG_TOKEN`): create PostHog Cloud US projects "VoiceBridge debug" and "VoiceBridge"; in both: Error tracking "Exception autocapture" on (it remotely switches crash capture off when off), "Discard client IP data" on, GeoIP transformation off, session replay off; type both tokens into `android/local.properties` (quickstart prerequisites 1–3)
 
 ## Phase 2: Foundational (blocks all stories)
 

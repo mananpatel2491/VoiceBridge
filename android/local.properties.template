@@ -13,10 +13,10 @@ sdk.dir=C\:\\Android
 GCP_STT_API_KEY=your_api_key_here
 
 # ── Telemetry (spec 008): PostHog Cloud US project tokens ────────────────────
-# Write-only "phc_" project tokens, one per build type: project "VoiceBridge debug"
-# for debug builds, "VoiceBridge" for release builds. They are safe to publish, but
+# Write-only "phc_" project tokens, one per build type. On the PostHog free plan
+# (one project) both hold the same token; events carry build_type. They are safe to publish, but
 # keeping them here means forks and PR builds send nothing. Leave blank to turn
-# telemetry off. CI release builds get POSTHOG_TOKEN_RELEASE through the
-# LOCAL_PROPERTIES secret.
+# telemetry off. CI release builds get POSTHOG_TOKEN_RELEASE from the repository
+# variable POSTHOG_TOKEN.
 POSTHOG_TOKEN_DEBUG=
 POSTHOG_TOKEN_RELEASE=

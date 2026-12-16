@@ -29,6 +29,9 @@ Releases: `scripts/release.py` (rc → final), see PATTERNS.md §4.
   reporting test). Does nothing in release builds.
 - The first JVM unit tests (`TelemetrySchemaTest`, `FailureCategoriesTest`).
 ### Changed
+- Release workflow: adds `POSTHOG_TOKEN_RELEASE` to `local.properties` from the repository
+  variable `POSTHOG_TOKEN` (unless `LOCAL_PROPERTIES` sets one). One PostHog project for both
+  build types (free plan), told apart by `build_type`.
 - `AudioRecorder.stop()` returns a `Deferred` that completes when the WAV header is
   written, without cancelling the recording coroutine.
 - Agents may run `release.py rc` and hand the APK over through Google Drive; `final` stays

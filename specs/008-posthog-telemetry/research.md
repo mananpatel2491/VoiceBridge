@@ -37,6 +37,9 @@ All facts checked on 2026-10-21 against PostHog's docs and the source of
 
 ## R3. Hosts, projects and tokens
 
+- **Update 2026-12-16**: the free plan allows one project, so both keys hold the same token
+  and dashboards filter on `build_type`. CI release builds read it from the repository
+  variable `POSTHOG_TOKEN` (the token is write-only, so not a secret).
 - **Decision**: US Cloud, host `https://us.i.posthog.com` (clarification Q1). Two projects (Q2):
   "VoiceBridge debug" and "VoiceBridge". Their project tokens (`phc_…`) go into
   `android/local.properties` as `POSTHOG_TOKEN_DEBUG` and `POSTHOG_TOKEN_RELEASE`, and into

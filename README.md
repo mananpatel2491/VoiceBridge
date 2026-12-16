@@ -181,9 +181,12 @@ With a PostHog project token in `android/local.properties`, the app reports cras
 stages to PostHog Cloud (US) so problems on the family's phones can be fixed:
 
 ```
-POSTHOG_TOKEN_DEBUG=phc_...     # project "VoiceBridge debug", debug builds
-POSTHOG_TOKEN_RELEASE=phc_...   # project "VoiceBridge", release builds (CI: LOCAL_PROPERTIES secret)
+POSTHOG_TOKEN_DEBUG=phc_...     # debug builds
+POSTHOG_TOKEN_RELEASE=phc_...   # release builds (CI: repository variable POSTHOG_TOKEN)
 ```
+
+On the free plan both keys hold the token of the one project, "VoiceBridge debug"; every event
+carries `build_type` (`debug` / `release`), so filter on it.
 
 **Sent**: which stage failed (record, transcribe, translate), a category (`network`,
 `blocked_key`, `quota`, `bad_audio`, `no_speech`, `server`, `no_key`, `other`), the HTTP status
@@ -196,7 +199,7 @@ projects discard client IPs.
 **Turn it off**: leave the token empty. Forks and PR builds have no token, so they send nothing.
 
 Debug builds only: long-press the "VoiceBridge" title to crash the app on purpose and check
-that the crash reaches the "VoiceBridge debug" project.
+that the crash reaches the PostHog project.
 
 ---
 

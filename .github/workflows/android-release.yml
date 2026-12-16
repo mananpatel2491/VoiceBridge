@@ -6,7 +6,8 @@
 #                otherwise (no rc, or release.py final --force) build it the same way as an rc
 #
 # No Google Cloud login. Signing secrets and LOCAL_PROPERTIES (the GCP API key) live in the
-# GitHub environment "android-release", which only v* tags may use.
+# GitHub environment "android-release", which only v* tags may use. The PostHog project token
+# (write-only, spec 008) is the repository variable POSTHOG_TOKEN, not a secret.
 name: Android release
 on:
   push:
@@ -87,6 +88,7 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
           LOCAL_PROPERTIES: ${{ secrets.LOCAL_PROPERTIES }}
+          POSTHOG_TOKEN: ${{ vars.POSTHOG_TOKEN }}
         run: |
           set -euo pipefail
           if [ -z "$KEYSTORE_B64" ]; then
@@ -97,6 +99,11 @@ jobs:
           # Optional: the app's gitignored local.properties (API keys for BuildConfig), no sdk.dir.
           if [ -n "$LOCAL_PROPERTIES" ]; then
             printf '%s\n' "$LOCAL_PROPERTIES" >"$ANDROID_DIR/local.properties"
+          fi
+          # Telemetry (spec 008): release builds report to the PostHog project, unless
+          # LOCAL_PROPERTIES already sets a token. No variable, no telemetry.
+          if [ -n "$POSTHOG_TOKEN" ] && ! grep -qs '^POSTHOG_TOKEN_RELEASE=.' "$ANDROID_DIR/local.properties"; then
+            printf 'POSTHOG_TOKEN_RELEASE=%s\n' "$POSTHOG_TOKEN" >>"$ANDROID_DIR/local.properties"
           fi
       - name: Unit tests, lint, signed release build
         working-directory: ${{ env.ANDROID_DIR }}

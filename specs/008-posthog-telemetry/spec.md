@@ -27,6 +27,10 @@ stays intact: the family's words and voices never leave the phone.
 
 - Q: Data region? → A: US.
 - Q: How are debug and release reports kept apart? → A: Two separate telemetry projects, one token each.
+  **Changed 2026-12-16**: the PostHog free plan allows one project per organization, so both
+  build types report to one project ("VoiceBridge debug", project 819012) and are kept apart by
+  the `build_type` property every event carries. The per-build-type token keys stay, so a second
+  project needs no code change.
 - Q: Where is evidence mode available? → A: Debug builds only.
 - Q: Is evidence mode switched on and off in debug builds? → A: Always on in debug builds, no switch; only the last run is kept.
 - Q: What does the record stage measure? → A: Audio length, and the time from Stop until the recording is ready (not the speaking time).

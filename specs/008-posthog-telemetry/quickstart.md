@@ -5,7 +5,8 @@ Run on the Chromebook against the OnePlus 11 5G (`115g`). Event fields:
 
 ## Prerequisites (owner, once)
 
-1. PostHog Cloud **US**, two projects: "VoiceBridge debug" and "VoiceBridge".
+1. PostHog Cloud **US**. The free plan allows one project: "VoiceBridge debug" (819012) takes
+   both build types; filter on `build_type`. (Planned: two projects, "VoiceBridge debug" and "VoiceBridge".)
 2. In **both** projects' settings, Error tracking: "Exception autocapture" **on**. The SDK reads
    this setting at start and turns crash capture off when it is off (found in the US1 review).
    Also in both projects' settings: "Discard client IP data" on; GeoIP transformation off (Data
