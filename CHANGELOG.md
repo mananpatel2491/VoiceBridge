@@ -32,6 +32,8 @@ Releases: `scripts/release.py` (rc → final), see PATTERNS.md §4.
 - Release workflow: adds `POSTHOG_TOKEN_RELEASE` to `local.properties` from the repository
   variable `POSTHOG_TOKEN` (unless `LOCAL_PROPERTIES` sets one). One PostHog project for both
   build types (free plan), told apart by `build_type`.
+- PATTERNS.md: threat model for the keys inside the APK, stage 1 cost guardrails (owner,
+  in the consoles), and the planned family-only backend relay (stage 2, own spec).
 - `AudioRecorder.stop()` returns a `Deferred` that completes when the WAV header is
   written, without cancelling the recording coroutine.
 - Agents may run `release.py rc` and hand the APK over through Google Drive; `final` stays
