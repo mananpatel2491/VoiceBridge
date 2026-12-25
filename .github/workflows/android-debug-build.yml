@@ -39,6 +39,10 @@ jobs:
           POSTHOG_TOKEN: ${{ vars.POSTHOG_TOKEN }}
         run: |
           set -euo pipefail
+          if [ -z "$POSTHOG_TOKEN" ]; then
+            echo "::error::Repository variable POSTHOG_TOKEN is not set (Settings > Secrets and variables > Actions > Variables > Repository variables). Without it this build has no telemetry."
+            exit 1
+          fi
           printf 'POSTHOG_TOKEN_DEBUG=%s\n' "$POSTHOG_TOKEN" >"$ANDROID_DIR/local.properties"
           cd "$ANDROID_DIR"
           ./gradlew --no-daemon ":${APP_MODULE}:testDebugUnitTest" ":${APP_MODULE}:assembleDebug"
