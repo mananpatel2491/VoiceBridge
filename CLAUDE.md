@@ -30,6 +30,9 @@ https://github.com/mananpatel2491/mananutils-platform/blob/main/docs/release-pro
 - Agents may run `release.py rc X.Y.Z` (owner's decision, 2026-12-15). Hand the APK over as the
   pre-release link; it is too big for the Drive connector. `final` and `cleanup`: owner only;
   agents run them with `--dry-run`.
+- Claude Code cloud sessions can't push tags (HTTP 403). There, give the owner this link instead;
+  publishing it creates the tag, and the workflow adds the APK to that pre-release:
+  `https://github.com/mananpatel2491/VoiceBridge/releases/new?tag=vX.Y.Z-rc.N&target=vX.Y.Z&title=vX.Y.Z-rc.N&prerelease=1`
 - `scripts/release.py`, `scripts/test_release.py`, `.github/pull_request_template.md` and
   `scripts/release.pin` are vendored: don't edit them here. Change them in mananutils-platform
   and vendor again (`bash scripts/vendor-release.sh ../VoiceBridge` from that clone).
