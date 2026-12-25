@@ -54,6 +54,7 @@ This document provides a functional map of the codebase, enabling the Lead Agent
 | `android/local.properties.template` | Documents `local.properties` keys (`sdk.dir`, `GCP_STT_API_KEY`, `POSTHOG_TOKEN_DEBUG`, `POSTHOG_TOKEN_RELEASE`); gitignored original. |
 | `android/.gitignore` | Excludes `local.properties`, build outputs, IDE files. |
 | `.github/workflows/android-ci.yml` | **CI gate**: unit tests, lint, debug build and the release-kit pin check on PRs, `main` and `v*` branches. No secrets. |
+| `.github/workflows/android-debug-build.yml` | **Debug APK link**: on pushes to `v*` branches that change the app, replaces the pre-release `debug-vX.Y.Z` with a new debug APK. No GCP key. |
 | `.github/workflows/android-release.yml` | **Release**: on `v*` tags, signed release APK + emulator smoke test → GitHub pre-release (rc) or promotion of the rc's APK (final). |
 | `.github/release-checklist.md` | On-phone checks before `release.py final`; copied into each pre-release's notes. |
 | `.github/pull_request_template.md` | PR template (vendored from mananutils-platform). |
@@ -115,3 +116,5 @@ has 20+ runs on the test phone.
 | 2026-12-16 | UPDATE | `.github/workflows/android-release.yml`, `android/local.properties.template`, `README.md`, `PATTERNS.md`, `CHANGELOG.md`, `specs/008-posthog-telemetry/spec.md`, `specs/008-posthog-telemetry/research.md`, `specs/008-posthog-telemetry/quickstart.md`, `specs/008-posthog-telemetry/tasks.md` | **v0.2.0 (spec 008)**: one PostHog project on the free plan (both build types, `build_type` filter); release workflow reads the token from the repository variable `POSTHOG_TOKEN`. T004 done. |
 | 2026-12-16 | UPDATE | `PATTERNS.md`, `CHANGELOG.md` | **v0.2.0**: threat model for keys inside the APK; stage 1 cost guardrails (GCP budget alert, quota caps, PostHog billing) done by the owner in the consoles; stage 2 family-only backend relay planned as its own spec before the family rollout. |
 | 2026-12-16 | UPDATE | `PATTERNS.md`, `specs/007-android-release-track/tasks.md` | The "VoiceBridge Android" API key lives in GCP project `manan-karkhana` (007/T011 had recorded "mananutils"). |
+| 2026-12-25 | ADD | `.github/workflows/android-debug-build.yml` | **v0.2.0 — debug APK link.** Pushes to a version branch publish the debug APK as the pre-release `debug-vX.Y.Z`, for testing from the phone without adb. |
+| 2026-12-25 | UPDATE | `CLAUDE.md`, `PATTERNS.md`, `README.md`, `CHANGELOG.md` | **v0.2.0**: documented the debug APK link. |

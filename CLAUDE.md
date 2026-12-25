@@ -37,6 +37,9 @@ https://github.com/mananpatel2491/mananutils-platform/blob/main/docs/release-pro
 - Agents may run `release.py rc X.Y.Z` (owner's decision, 2026-12-15) and hand the APK over in
   Google Drive (folder "VoiceBridge" › "02 APK Builds"). `final` and `cleanup`: owner only;
   agents run them with `--dry-run`.
+- Debug APKs: a push to `vX.Y.Z` that changes `android/` replaces the pre-release
+  `debug-vX.Y.Z` (`android-debug-build.yml`). Hand over that link; the Drive connector can't take
+  an APK. The APK is public: never give that workflow the GCP key.
 - `scripts/release.py`, `scripts/test_release.py`, `.github/pull_request_template.md` and
   `scripts/release.pin` are vendored: don't edit them here. Change them in mananutils-platform
   and vendor again (`bash scripts/vendor-release.sh ../VoiceBridge` from that clone).

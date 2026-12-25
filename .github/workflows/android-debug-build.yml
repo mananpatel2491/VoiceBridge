@@ -1,0 +1,91 @@
+# Debug APK for phone testing: every push to a version branch that changes the app replaces the
+# one pre-release "debug-vX.Y.Z" with a fresh debug APK, so its link never changes.
+# (Google Drive's connector can't take a file this size.)
+#
+# No secrets: the APK is public, so it has no GCP key and transcribe/translate fail with "no_key".
+# Use a release candidate (release.py rc) to test those. The PostHog token is write-only.
+# The tag starts with "debug-", not "v", so android-release.yml ignores it.
+name: Android debug build
+on:
+  push:
+    branches: ["v*"]
+    paths: ["android/**", ".github/workflows/android-debug-build.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-debug-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ANDROID_DIR: android
+  APP_MODULE: app
+  JAVA_VERSION: "21"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+      - name: Unit tests, debug build
+        env:
+          POSTHOG_TOKEN: ${{ vars.POSTHOG_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf 'POSTHOG_TOKEN_DEBUG=%s\n' "$POSTHOG_TOKEN" >"$ANDROID_DIR/local.properties"
+          cd "$ANDROID_DIR"
+          ./gradlew --no-daemon ":${APP_MODULE}:testDebugUnitTest" ":${APP_MODULE}:assembleDebug"
+      - name: Name the APK
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          apk="${GITHUB_REPOSITORY#*/}-${GITHUB_REF_NAME}-debug-${GITHUB_SHA::7}.apk"
+          cp "$ANDROID_DIR/$APP_MODULE/build/outputs/apk/debug/app-debug.apk" "dist/$apk"
+          (cd dist && sha256sum "$apk" >"$apk.sha256")
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: debug-apk
+          path: dist/
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # replace the debug pre-release and its tag
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: debug-apk
+          path: dist
+      - name: Replace the debug pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: debug-${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          {
+            echo "Test build of \`$GITHUB_REF_NAME\` at \`${GITHUB_SHA::7}\`. Not a release."
+            echo
+            echo "1. Uninstall the previous **debug** VoiceBridge (each build has its own signing key)."
+            echo "2. On the phone, tap the \`.apk\` file under Assets, then open it to install."
+            echo
+            echo "No GCP key in this build: transcribe and translate show the missing-key error."
+            echo
+            echo "SHA-256: \`$(cut -d' ' -f1 dist/*.apk.sha256)\`"
+          } >"$RUNNER_TEMP/notes.md"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release delete "$TAG" --cleanup-tag --yes
+          fi
+          gh release create "$TAG" dist/* --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Debug build $GITHUB_REF_NAME (${GITHUB_SHA::7})" --notes-file "$RUNNER_TEMP/notes.md"

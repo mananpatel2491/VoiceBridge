@@ -27,6 +27,8 @@ Releases: `scripts/release.py` (rc → final), see PATTERNS.md §4.
   came from the transcript or was typed.
 - Debug builds: long-press the "VoiceBridge" title to crash the app on purpose (crash
   reporting test). Does nothing in release builds.
+- Debug APK link: each push to a version branch that changes the app replaces the GitHub
+  pre-release `debug-vX.Y.Z` with a new debug APK (no GCP key in it).
 - The first JVM unit tests (`TelemetrySchemaTest`, `FailureCategoriesTest`).
 ### Changed
 - Release workflow: adds `POSTHOG_TOKEN_RELEASE` to `local.properties` from the repository

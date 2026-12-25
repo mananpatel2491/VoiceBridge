@@ -104,6 +104,10 @@ cd android
 The debug build is `com.mananpatel.voicebridge.debug`, so it installs next to a release
 build (`com.mananpatel.voicebridge`). Local builds report version `0.0.0-dev`.
 
+Without a computer: a push to a `vX.Y.Z` branch that changes `android/` publishes the debug APK as
+the pre-release `debug-vX.Y.Z` (Releases page). It has no GCP key, so transcribe and translate
+don't work in it. Uninstall the previous debug build first.
+
 Before a PR, run what CI runs: `./gradlew testDebugUnitTest lintDebug assembleDebug`.
 Lint errors fail the build.
 
