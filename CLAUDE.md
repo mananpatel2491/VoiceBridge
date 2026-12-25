@@ -27,7 +27,9 @@ https://github.com/mananpatel2491/mananutils-platform/blob/main/docs/release-pro
 - `python3 scripts/release.py rc X.Y.Z` → signed APK on a GitHub pre-release; the owner installs
   it and works through `.github/release-checklist.md`; merge; `release.py final X.Y.Z`;
   delete the rc pre-releases; `release.py cleanup X.Y.Z`.
-- Agents run `release.py` only with `--dry-run`; the owner pushes the tags.
+- Agents may run `release.py rc X.Y.Z` (owner's decision, 2026-12-15). Hand the APK over as the
+  pre-release link; it is too big for the Drive connector. `final` and `cleanup`: owner only;
+  agents run them with `--dry-run`.
 - `scripts/release.py`, `scripts/test_release.py`, `.github/pull_request_template.md` and
   `scripts/release.pin` are vendored: don't edit them here. Change them in mananutils-platform
   and vendor again (`bash scripts/vendor-release.sh ../VoiceBridge` from that clone).

@@ -3,7 +3,9 @@ package com.mananpatel.voicebridge
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -22,11 +24,17 @@ import java.nio.ByteOrder
  * Call start() to begin recording, stop() to end it. stop() triggers the WAV
  * header to be written back over the placeholder bytes at the start of the file,
  * so the resulting file is a valid WAV that MediaPlayer can play back.
+ *
+ * stop() returns a Deferred that completes with the PCM data size in bytes once
+ * the header is written ("recording ready", spec 008 telemetry). Awaiting it
+ * never cancels the recording coroutine.
  */
-class AudioRecorder {
+class AudioRecorder : AudioCapture {
 
     companion object {
         const val SAMPLE_RATE = 16_000          // Hz
+        /** PCM bytes per millisecond of audio: 16 kHz × 2 bytes × mono / 1000. */
+        const val BYTES_PER_MS = 32L
         const val CHANNEL_CONFIG = AudioFormat.CHANNEL_IN_MONO
         const val AUDIO_FORMAT = AudioFormat.ENCODING_PCM_16BIT
         private const val BYTES_PER_SAMPLE = 2  // 16-bit = 2 bytes
@@ -35,11 +43,12 @@ class AudioRecorder {
 
     private var audioRecord: AudioRecord? = null
     private var recordingJob: Job? = null
+    private var ready: CompletableDeferred<Long>? = null
     private val scope = CoroutineScope(Dispatchers.IO)
 
     @Volatile private var isRecording = false
 
-    fun start(outputFile: File) {
+    override fun start(outputFile: File) {
         stop() // Ensure any prior recording is cleanly stopped first
 
         val minBuf = AudioRecord.getMinBufferSize(SAMPLE_RATE, CHANNEL_CONFIG, AUDIO_FORMAT)
@@ -65,38 +74,50 @@ class AudioRecorder {
         isRecording = true
         ar.startRecording()
 
+        val done = CompletableDeferred<Long>().also { ready = it }
         recordingJob = scope.launch {
-            FileOutputStream(outputFile).use { fos ->
-                // Reserve header space — filled in after recording so we know the data size
-                fos.write(ByteArray(WAV_HEADER_SIZE))
+            try {
+                FileOutputStream(outputFile).use { fos ->
+                    // Reserve header space — filled in after recording so we know the data size
+                    fos.write(ByteArray(WAV_HEADER_SIZE))
 
-                val buffer = ByteArray(bufSize)
-                while (isRecording && ar.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
-                    val read = ar.read(buffer, 0, buffer.size)
-                    if (read < 0) break   // AudioRecord error code — stop loop cleanly
-                    if (read > 0) fos.write(buffer, 0, read)
+                    val buffer = ByteArray(bufSize)
+                    while (isRecording && ar.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+                        val read = ar.read(buffer, 0, buffer.size)
+                        if (read < 0) break   // AudioRecord error code — stop loop cleanly
+                        if (read > 0) fos.write(buffer, 0, read)
+                    }
                 }
+                // File is closed; now overwrite the placeholder header with correct sizes
+                done.complete(writeWavHeader(outputFile).toLong())
+            } catch (e: Exception) {
+                done.completeExceptionally(e) // the ViewModel shows it as a failed recording
             }
-            // File is closed; now overwrite the placeholder header with correct sizes
-            writeWavHeader(outputFile)
         }
     }
 
-    fun stop() {
+    /**
+     * Stops recording. Returns the current recording's readiness: completes with its PCM
+     * data size once the WAV header is written, or null if nothing was recording.
+     */
+    override fun stop(): Deferred<Long>? {
         isRecording = false
         audioRecord?.stop()
         audioRecord?.release()
         audioRecord = null
         // Do NOT cancel recordingJob here — let it finish writing the WAV header
+        return ready.also { ready = null }
     }
 
-    private fun writeWavHeader(file: File) {
+    /** Writes the final header and returns the PCM data size in bytes. */
+    private fun writeWavHeader(file: File): Int {
         val totalFileSize = file.length()
         val pcmDataSize = (totalFileSize - WAV_HEADER_SIZE).coerceAtLeast(0).toInt()
         RandomAccessFile(file, "rw").use { raf ->
             raf.seek(0)
             raf.write(buildWavHeader(pcmDataSize))
         }
+        return pcmDataSize
     }
 
     private fun buildWavHeader(pcmDataSize: Int): ByteArray {

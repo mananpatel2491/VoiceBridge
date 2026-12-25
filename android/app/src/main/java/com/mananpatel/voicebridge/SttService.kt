@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Sends a recorded WAV file to the Google Cloud Speech-to-Text v1 REST API
- * and returns the Gujarati transcript.
+ * and returns the transcript in the spoken language.
  *
  * Audio contract: WAV produced by AudioRecorder (PCM 16-bit, 16 kHz, mono).
  * The 44-byte WAV header is stripped before sending; GCP STT receives raw
@@ -25,7 +25,7 @@ import java.util.concurrent.TimeUnit
  * Result.failure with a human-readable message — the caller decides how to
  * display them.
  */
-object SttService {
+object SttService : SttProvider {
 
     private const val STT_ENDPOINT = "https://speech.googleapis.com/v1/speech:recognize"
     private const val WAV_HEADER_BYTES = 44
@@ -59,9 +59,12 @@ object SttService {
         .readTimeout(60, TimeUnit.SECONDS)
         .build()
 
-    suspend fun transcribe(audioFile: File, apiKey: String): Result<String> =
+    override suspend fun transcribe(audioFile: File, language: Language, apiKey: String): Result<String> =
         withContext(Dispatchers.IO) {
             runCatching {
+                check(apiKey.isNotBlank()) {
+                    "GCP_STT_API_KEY is not set. See local.properties.template."
+                }
                 val allBytes = audioFile.readBytes()
                 if (allBytes.size <= WAV_HEADER_BYTES) {
                     error("Recording is empty or too short to transcribe.")
@@ -75,11 +78,14 @@ object SttService {
                     put("config", JSONObject().apply {
                         put("encoding", "LINEAR16")
                         put("sampleRateHertz", AudioRecorder.SAMPLE_RATE)
-                        put("languageCode", "gu-IN")
-                        put("speechContexts", JSONArray().put(JSONObject().apply {
-                            put("phrases", JSONArray(PHRASE_HINTS))
-                            put("boost", PHRASE_BOOST)
-                        }))
+                        put("languageCode", language.tag)
+                        when (language) {
+                            Language.GUJARATI -> put("speechContexts", JSONArray().put(JSONObject().apply {
+                                put("phrases", JSONArray(PHRASE_HINTS))
+                                put("boost", PHRASE_BOOST)
+                            }))
+                            Language.ENGLISH -> put("enableAutomaticPunctuation", true)
+                        }
                     })
                     put("audio", JSONObject().apply {
                         put("content", audioContent)

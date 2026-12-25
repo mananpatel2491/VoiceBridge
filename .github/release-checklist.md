@@ -5,10 +5,15 @@ If the install fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, an older build w
 signing key is installed: `115g run pm uninstall com.mananpatel.voicebridge`, then install again.
 
 - [ ] Settings → Apps → VoiceBridge shows the version of this tag (without `-rc.N`).
-- [ ] Allow the microphone, then **Record**, speak, **Stop**, **Play**: you hear yourself clearly.
-- [ ] **Transcribe (Gujarati)** on Gujarati speech: Gujarati text appears. This also proves the
-      API key's Android restriction accepts this release build (the error would say "blocked").
-- [ ] **Translate (English)**: an English translation appears. Typed Gujarati works too.
-- [ ] Read the Amdavadi test script (`~/voicebridge-test-script.html`): the slang (કીટલી, લપ,
-      હેંડ ને) comes out right in the transcript most of the time.
-- [ ] Turn Wi-Fi and mobile data off, tap **Transcribe**: a clear error card, no crash.
+- [ ] Allow the microphone. Tap **ગુજરાતી બોલો**, say a sentence, tap **Stop**: the Gujarati text and
+      the English translation appear, and the phone speaks the English. This also proves the API
+      key's Android restriction accepts this release build (the error would say "blocked").
+- [ ] Tap **Speak English**, say a sentence, tap **Stop**: the Gujarati translation appears and is
+      spoken. If a card says there is no Gujarati voice: **Get voices**, install it, **Speak again**.
+- [ ] Let the child say a sentence in English: the text is close to what they said.
+- [ ] **Play recording**: you hear the last speaker clearly.
+- [ ] Type "Good night" in the text field, then **Translate to Gujarati**.
+- [ ] Say a few Amdavadi phrases (કીટલી, લપ, હેંડ ને): they come out right most of the time. Note
+      each translation that is wrong or odd.
+- [ ] Turn Wi-Fi and mobile data off and record a sentence: a clear error card, no crash. Turn the
+      network on and tap **Try again**: the same sentence is translated.

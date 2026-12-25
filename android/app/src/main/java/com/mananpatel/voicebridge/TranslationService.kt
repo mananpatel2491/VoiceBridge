@@ -10,7 +10,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
-object TranslationService {
+object TranslationService : TranslationProvider {
 
     private const val ENDPOINT = "https://translation.googleapis.com/language/translate/v2"
 
@@ -19,7 +19,7 @@ object TranslationService {
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
 
-    suspend fun translate(text: String, apiKey: String): Result<String> =
+    override suspend fun translate(text: String, direction: Direction, apiKey: String): Result<String> =
         withContext(Dispatchers.IO) {
             runCatching {
                 if (apiKey.isBlank()) {
@@ -32,8 +32,8 @@ object TranslationService {
 
                 val requestJson = JSONObject().apply {
                     put("q", text)
-                    put("source", "gu")
-                    put("target", "en")
+                    put("source", direction.source.code)
+                    put("target", direction.target.code)
                     put("format", "text")
                 }.toString()
 

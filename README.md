@@ -49,12 +49,15 @@ Chosen over OpenAI Whisper because:
 VoiceBridge/
 ├── android/                    ← Android app (Kotlin + Compose)
 │   ├── app/src/main/java/com/mananpatel/voicebridge/
-│   │   ├── MainActivity.kt        ← Compose UI: Record / Stop / Play / Transcribe / Translate
+│   │   ├── MainActivity.kt        ← Compose UI: one talk button per language, translation card
 │   │   ├── MainViewModel.kt       ← State machine, coroutines
 │   │   ├── AudioRecorder.kt       ← AudioRecord → WAV file
 │   │   ├── AudioPlayer.kt         ← MediaPlayer wrapper
-│   │   ├── SttService.kt          ← GCP STT REST call (Gujarati)
-│   │   └── TranslationService.kt  ← GCP Cloud Translation REST call (gu→en)
+│   │   ├── SttService.kt          ← GCP STT REST call (Gujarati, English)
+│   │   ├── TranslationService.kt  ← GCP Cloud Translation REST call (gu ↔ en)
+│   │   ├── AndroidTts.kt          ← the phone's text-to-speech (standard voice)
+│   │   ├── Languages.kt           ← languages and directions
+│   │   └── Providers.kt           ← interfaces of the stages
 │   └── local.properties.template
 ├── GEMINI.md                   ← Project Constitution (AI agent instructions)
 ├── PATTERNS.md                 ← Engineering pattern registry
@@ -71,6 +74,7 @@ VoiceBridge/
 | 0 | Skeleton — mic permission, record/stop/play | ✅ Built |
 | 1 | STT only — Gujarati transcription via GCP | ✅ Built |
 | 2 | Translation — Gujarati→English text via GCP Cloud Translation | ✅ Built |
+| 2b | Two-way spoken translation with the phone's standard voice (spec 009) | 🧪 v0.3.0, phone test pending |
 | 3 | Voice cloning TTS | Not started |
 | 4 | Real-time pipeline + two-phone relay | Not started |
 
@@ -111,7 +115,7 @@ Lint errors fail the build.
 
 VoiceBridge follows the Android track of the shared release process:
 [mananutils-platform runbook](https://github.com/mananpatel2491/mananutils-platform/blob/main/docs/release-process.md#android-apps).
-The owner runs the tag commands; each takes `--dry-run`.
+Agents may run `rc`; `final` and `cleanup` are the owner's. Each takes `--dry-run`.
 
 ```bash
 git push origin refs/heads/vX.Y.Z               # the version branch
@@ -124,13 +128,6 @@ python3 scripts/release.py cleanup X.Y.Z        # after deleting the rc pre-rele
 The version comes from the tag (`versionName` X.Y.Z, `versionCode` X*10000+Y*100+Z). Release
 APKs are signed in CI only; a release APK can't be installed over a build signed with
 another key, so uninstall the old one first.
-
-### 4. Acceptance test — Chunk 0
-
-1. Launch the app on your phone.
-2. Grant microphone permission when prompted.
-3. Tap **Record**, say something, tap **Stop**.
-4. Tap **Play** — you should hear the playback clearly.
 
 ---
 
@@ -158,20 +155,15 @@ SHA-1s, only the Speech-to-Text and Translation APIs, and a per-day quota cap. T
 different key (for example a new Chromebook's debug key) gets "Requests from this Android
 client application are blocked" until its SHA-1 is added to the key.
 
-### Chunk 1 acceptance test
+### Acceptance test (Chunks 1, 2 and 2b)
 
-1. Record yourself speaking Gujarati, tap Stop.
-2. Tap **Transcribe (Gujarati)**.
-3. A Gujarati transcript appears in the editable text field.
-4. If the key is missing or invalid, a clear error card appears (no silent failure).
-
-### Chunk 2 acceptance test
-
-1. Complete the Chunk 1 acceptance test so the transcript field has Gujarati text.
-2. Tap **Translate (English)**.
-3. An English translation appears in the card below.
-4. You can also skip recording: type or paste Gujarati text directly into the transcript field and tap Translate.
-5. If the key is missing or `Cloud Translation API` is not enabled in the GCP project, a clear error card appears.
+1. Tap **ગુજરાતી બોલો**, speak Gujarati, tap **Stop**. The Gujarati text, then the English
+   translation appear, and the phone speaks the English.
+2. Tap **Speak English**, speak, tap **Stop**. The Gujarati translation appears and is spoken. If
+   the phone has no Gujarati voice, a card says so; the text still shows.
+3. Type or paste Gujarati or English into the text field and tap **Translate**.
+4. If the key is missing or invalid, or an API is not enabled in the GCP project, a clear error
+   card appears (no silent failure).
 
 ---
 

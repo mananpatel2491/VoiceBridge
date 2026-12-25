@@ -10,6 +10,25 @@ Releases: `scripts/release.py` (rc → final), see PATTERNS.md §4.
 
 ## [Unreleased]
 
+## [0.3.0] - in progress
+Cut from `main` (v0.1.1). 0.2.0 (telemetry) is parked on its branch and ships later.
+### Added
+- **Two-way spoken translation (spec 009).** One button per speaker: tap, speak, tap. The app
+  writes down what it heard, translates it (Gujarati ↔ English) and speaks the result with the
+  phone's own standard voice (free, no key).
+- If the phone has no voice for the language, the text stays on screen and the app offers to
+  install one.
+- Typed text: the direction comes from the script (Gujarati letters or not).
+- JVM unit tests for the whole turn (`MainViewModelTest`) and the direction (`DirectionTest`).
+### Changed
+- Stop starts transcription, translation and speech; the separate Transcribe step is gone.
+  "Try again" repeats it on the same recording.
+- Recording stops by itself after 55 s: Google's speech API refuses audio over about a minute.
+- "No speech detected" is now a message, not text in the transcript.
+- Agents may run `release.py rc`; `final` stays with the owner.
+### Fixed
+- Transcription waits until the recording's file is complete.
+
 ## [0.1.1] - 2026-10-21
 ### Fixed
 - `.claude/session-setup.sh` installs the Python deps into a project venv (`.venv`)

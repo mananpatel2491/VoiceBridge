@@ -24,12 +24,16 @@ This document provides a functional map of the codebase, enabling the Lead Agent
 | Path | Purpose |
 | :--- | :--- |
 | `android/` | Android app project root (Kotlin + Jetpack Compose). |
-| `android/app/src/main/java/com/mananpatel/voicebridge/MainActivity.kt` | **Entry point**: Compose UI — Record / Stop / Play / Transcribe buttons + permission flow. |
-| `android/app/src/main/java/com/mananpatel/voicebridge/MainViewModel.kt` | **State machine**: recording state, transcript, error messages; launches STT coroutine. |
+| `android/app/src/main/java/com/mananpatel/voicebridge/MainActivity.kt` | **Entry point**: Compose UI — one talk button per language, translation card, missing-voice card, editable text, permission flow. |
+| `android/app/src/main/java/com/mananpatel/voicebridge/MainViewModel.kt` | **State machine**: one turn (record → transcribe → translate → speak), retry, 55 s recording limit. |
 | `android/app/src/main/java/com/mananpatel/voicebridge/AudioRecorder.kt` | **AudioRecord wrapper**: captures PCM at 16 kHz/16-bit/mono, writes WAV file with header. |
 | `android/app/src/main/java/com/mananpatel/voicebridge/AudioPlayer.kt` | **MediaPlayer wrapper**: plays back the recorded WAV file. |
-| `android/app/src/main/java/com/mananpatel/voicebridge/SttService.kt` | **STT client**: strips WAV header, base64-encodes PCM, POSTs to GCP STT v1 (`gu-IN`). |
-| `android/app/src/main/java/com/mananpatel/voicebridge/TranslationService.kt` | **Translation client**: POSTs text to GCP Cloud Translation v2 (`gu` -> `en`); same API key as STT. |
+| `android/app/src/main/java/com/mananpatel/voicebridge/SttService.kt` | **STT client**: strips WAV header, base64-encodes PCM, POSTs to GCP STT v1 (`gu-IN` with phrase hints, or `en-US`). |
+| `android/app/src/main/java/com/mananpatel/voicebridge/TranslationService.kt` | **Translation client**: POSTs text to GCP Cloud Translation v2 (`gu` ↔ `en`); same API key as STT. |
+| `android/app/src/main/java/com/mananpatel/voicebridge/Languages.kt` | `Language` and `Direction` (Gujarati ↔ English), direction from typed text. |
+| `android/app/src/main/java/com/mananpatel/voicebridge/Providers.kt` | Interfaces of the pipeline stages (recording, STT, translation, speech). |
+| `android/app/src/main/java/com/mananpatel/voicebridge/AndroidTts.kt` | **Speech**: the phone's text-to-speech engine, standard voice. |
+| `android/app/src/test/java/com/mananpatel/voicebridge/` | JVM unit tests: `MainViewModelTest` (the turn, with fake stages), `DirectionTest`. |
 | `android/app/src/main/java/com/mananpatel/voicebridge/AndroidClientHeaders.kt` | Adds `X-Android-Package` / `X-Android-Cert` to Google API requests, so the key's Android-app restriction accepts them. |
 | `android/app/src/main/AndroidManifest.xml` | Declares `RECORD_AUDIO` + `INTERNET` permissions; launcher activity. |
 | `android/app/src/main/res/values/strings.xml` | App string resources. |
@@ -58,10 +62,10 @@ This document provides a functional map of the codebase, enabling the Lead Agent
 | Stage | Role | Provider Interface | Current Implementation |
 | :--- | :--- | :--- | :--- |
 | Audio Capture | Microphone input / audio stream ingestion | `AudioCapture` | `AudioRecorder.kt` (PCM 16-bit/16kHz/mono → WAV) |
-| STT | Speech-to-Text transcription | `STTProvider` | `SttService.kt` (GCP STT v1, `gu-IN`) |
-| Translation | Source-language text → target-language text | `TranslationProvider` | `TranslationService.kt` (GCP Cloud Translation v2, `gu`→`en`) |
+| STT | Speech-to-Text transcription | `SttProvider` | `SttService.kt` (GCP STT v1, `gu-IN` / `en-US`) |
+| Translation | Source-language text → target-language text | `TranslationProvider` | `TranslationService.kt` (GCP Cloud Translation v2, `gu` ↔ `en`) |
 | LLM | Language model reasoning & response generation | `LLMProvider` | TBD |
-| TTS | Text-to-Speech synthesis | `TTSProvider` | TBD |
+| TTS | Text-to-Speech synthesis | `TtsProvider` | `AndroidTts.kt` (the phone's engine; latency not measured yet) |
 | Audio Output | Speaker output / audio stream egress | `AudioOutput` | `AudioPlayer.kt` (MediaPlayer) |
 
 ## Changelog
@@ -83,3 +87,5 @@ This document provides a functional map of the codebase, enabling the Lead Agent
 | 2026-10-21 | ADD | `.github/workflows/android-ci.yml`, `.github/workflows/android-release.yml`, `.github/release-checklist.md`, `.github/pull_request_template.md`, `scripts/release.py`, `scripts/test_release.py`, `scripts/release.pin`, `android/app/src/main/java/com/mananpatel/voicebridge/AndroidClientHeaders.kt`, `CLAUDE.md`, `specs/007-android-release-track/` | **v0.1.0 — Android release track.** Adopted the mananutils-platform Android release process (kit at 42e80af): CI on PRs, signed pre-release APKs on rc tags, promotion on final. Version from the tag, `.debug` build, lint as a gate, API key restriction headers, STT phrase hints. |
 | 2026-10-21 | REMOVE | `android/scripts/smoke-test.ps1`, `android/scripts/install-hooks.ps1`, `android/scripts/hooks/post-commit` | **v0.1.0 — retired the Windows PowerShell gate** (smoke test + auto-merge + push on CHANGELOG commits), replaced by the CI and release workflows above. |
 | 2026-10-21 | UPDATE | `.claude/session-setup.sh`, `.claude/skills/voicebridge-diagnostics-and-tooling/scripts/grab_diag.ps1`, `README.md`, `scripts/README.md`, `CLAUDE.md`, `CHANGELOG.md`, `specs/007-android-release-track/` | **v0.1.1 — housekeeping.** Session setup uses a project `.venv` (no system pip on Debian 12+); `grab_diag.ps1` defaults to the `.debug` package; docs run scripts with `.venv/bin/python`; spec 007 closed. No app code changes. |
+| 2026-12-25 | ADD | `android/app/src/main/java/com/mananpatel/voicebridge/Languages.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/Providers.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/AndroidTts.kt`, `android/app/src/test/java/com/mananpatel/voicebridge/MainViewModelTest.kt`, `android/app/src/test/java/com/mananpatel/voicebridge/DirectionTest.kt`, `specs/009-two-way-translation/spec.md`, `specs/009-two-way-translation/tasks.md` | **v0.3.0 (spec 009) — two-way spoken translation.** Stage interfaces, the phone's text-to-speech as the standard voice, first JVM unit tests on this line. Cut from `main`; telemetry (`v0.2.0`) is parked. |
+| 2026-12-25 | UPDATE | `android/app/src/main/java/com/mananpatel/voicebridge/MainActivity.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/MainViewModel.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/AudioRecorder.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/SttService.kt`, `android/app/src/main/java/com/mananpatel/voicebridge/TranslationService.kt`, `android/app/src/main/AndroidManifest.xml`, `android/app/build.gradle.kts`, `.github/release-checklist.md`, `README.md`, `PATTERNS.md`, `CLAUDE.md`, `CHANGELOG.md` | **v0.3.0 (spec 009)**: one tap-speak-tap turn in both directions; recording limit 55 s; agents may run `release.py rc`. |
